@@ -75,7 +75,6 @@
       fontSizeRunning: "1.15",
       runningText: "Selamat Datang di Masjid Al Jihad - Jagalah Shaf dan Rapikan Barisan",
       tarhimEnabled: "true",
-      tarhimMinutesBefore: 5,
       tarhimUrl: DEFAULT_TARHIM_URL,
       tarhimPrayers: {
         subuh: true,
@@ -85,6 +84,89 @@
         isya: true
       }
     };
+
+    /* =======================================================
+       PENYIMPANAN GAMBAR LOKAL TV (INDEXEDDB)
+       ======================================================= */
+    const TV_DB_NAME = 'TvJadwalMediaDB';
+    const TV_DB_STORE = 'uploaded_images';
+    let tvMediaDb = null;
+    let tvStoredImagesCache = {}; // { id: { id, name, dataUrl } }
+
+    function initTvMediaDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        const request = indexedDB.open(TV_DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(TV_DB_STORE)) {
+            db.createObjectStore(TV_DB_STORE, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => {
+          tvMediaDb = e.target.result;
+          loadAllTvStoredImages().then(resolve);
+        };
+        request.onerror = () => resolve(null);
+      });
+    }
+
+    function loadAllTvStoredImages() {
+      return new Promise((resolve) => {
+        if (!tvMediaDb) {
+          resolve({});
+          return;
+        }
+        const tx = tvMediaDb.transaction(TV_DB_STORE, 'readonly');
+        const store = tx.objectStore(TV_DB_STORE);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          tvStoredImagesCache = {};
+          (req.result || []).forEach(item => {
+            tvStoredImagesCache[item.id] = item;
+          });
+          resolve(tvStoredImagesCache);
+        };
+        req.onerror = () => resolve(tvStoredImagesCache);
+      });
+    }
+
+    function saveImageToTvDB(id, name, dataUrl) {
+      return new Promise((resolve, reject) => {
+        if (!tvMediaDb) {
+          tvStoredImagesCache[id] = { id, name, dataUrl };
+          resolve({ id, name, dataUrl });
+          return;
+        }
+        const tx = tvMediaDb.transaction(TV_DB_STORE, 'readwrite');
+        const store = tx.objectStore(TV_DB_STORE);
+        const record = { id, name, dataUrl };
+        const req = store.put(record);
+        req.onsuccess = () => {
+          tvStoredImagesCache[id] = record;
+          resolve(record);
+        };
+        req.onerror = (err) => reject(err);
+      });
+    }
+
+    function deleteImageFromTvDB(id) {
+      return new Promise((resolve) => {
+        delete tvStoredImagesCache[id];
+        if (!tvMediaDb) {
+          resolve();
+          return;
+        }
+        const tx = tvMediaDb.transaction(TV_DB_STORE, 'readwrite');
+        const store = tx.objectStore(TV_DB_STORE);
+        store.delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
 
     function getStoredSettings() {
       const saved = localStorage.getItem('tv_jadwal_settings');
@@ -104,7 +186,7 @@
       return DEFAULT_SETTINGS;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       const hash = window.location.hash;
       if (hash && hash.startsWith('#remote=')) {
         const targetTvId = hash.replace('#remote=', '').trim();
@@ -112,6 +194,7 @@
         return;
       }
 
+      await initTvMediaDB();
       const initialSettings = getStoredSettings();
       applySettings(initialSettings);
       if (initialSettings.cityId) fetchPrayerTimes(initialSettings.cityId);
@@ -142,7 +225,6 @@
         fontSizePrayer: document.getElementById('input-font-prayer').value,
         fontSizeRunning: document.getElementById('input-font-running').value,
         tarhimEnabled: document.getElementById('input-tarhim-enabled').value,
-        tarhimMinutesBefore: document.getElementById('input-tarhim-minutes').value,
         tarhimUrl: document.getElementById('input-tarhim-url').value,
         tarhimPrayers: {
           subuh: document.getElementById('chk-tarhim-subuh').checked,
@@ -596,7 +678,7 @@
     }
     .remote-app {
       width: 100%; max-width: 540px; margin: 0 auto; padding: 14px;
-      display: flex; flex-direction: column; gap: 14px; padding-bottom: 85px;
+      display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px;
     }
     .remote-header {
       background: #1e293b; border: 1px solid rgba(255,255,255,0.1);
@@ -653,21 +735,63 @@
       padding: 9px 12px; font-size: 0.86rem; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer;
     }
     .rm-city-item:active { background: #f59e0b; color: #000; }
-    .rm-floating-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.95);
-      backdrop-filter: blur(10px); padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.12);
-      z-index: 60; display: flex; justify-content: center;
+    .rm-upload-box {
+      border: 2px dashed rgba(245, 158, 11, 0.45);
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .rm-submit {
-      width: 100%; max-width: 512px; background: #10b981; color: #000; font-weight: 800; font-size: 0.98rem;
-      padding: 14px; border: none; border-radius: 12px; cursor: pointer;
+    .rm-gallery-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .rm-submit:active { transform: scale(0.98); background: #059669; color: #fff; }
+    .rm-gallery-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0f172a;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .rm-gallery-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .rm-gallery-thumb {
+      width: 44px;
+      height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+    .rm-gallery-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .rm-mini-btn {
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: none;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Audio Player Shalawat Tarhim -->
+  <!-- Audio Player Shalawat Tarhim (Diputar 1x penuh tanpa loop hingga masuk Azan) -->
   <audio id="tarhim-audio" preload="auto"></audio>
 
   <!-- Toast Notifikasi TV -->
@@ -684,7 +808,7 @@
   <div class="settings-modal-overlay" id="settings-modal-overlay">
     <div class="tv-menu-container">
       <div class="tv-menu-header">
-        <h3>Pengaturan Display TV</h3>
+        <h3>Pengaturan Display TV (Realtime)</h3>
         <span class="tv-menu-hint">&larr; Kiri / Back: Kembali &bull; &rarr; Kanan: Edit Setting</span>
       </div>
 
@@ -745,20 +869,17 @@
               <input type="number" id="input-iqomah-timer" min="1" max="30" placeholder="10">
             </div>
 
-            <!-- SETTING TARHIM OTOMATIS -->
+            <!-- SETTING TARHIM OTOMATIS (1X PENUH HINGGA AZAN, TANPA DURASI MANUAL) -->
             <div class="tv-setting-row" data-menu="tarhim">
               <span class="row-label">Shalawat Tarhim Sebelum Azan</span>
-              <span class="row-value" id="val-tarhim">Aktif (5 Menit)</span>
+              <span class="row-value" id="val-tarhim">Aktif (1x Penuh Hingga Azan)</span>
             </div>
             <div class="tv-edit-panel" id="panel-tarhim">
-              <label style="font-size:0.82rem; color:#94a3b8;">Status Tarhim Otomatis</label>
+              <label style="font-size:0.82rem; color:#94a3b8;">Status Tarhim Otomatis (Diputar 1x penuh & selesai tepat saat Azan)</label>
               <select id="input-tarhim-enabled">
-                <option value="true">Aktif (Otomatis Sebelum Azan)</option>
+                <option value="true">Aktif (Otomatis 1x Penuh Sebelum Azan)</option>
                 <option value="false">Non-Aktif</option>
               </select>
-
-              <label style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">Mulai Berapa Menit Sebelum Azan</label>
-              <input type="number" id="input-tarhim-minutes" min="1" max="30" value="5">
 
               <label style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">Pilih Sholat yang Dinyalakan Tarhim:</label>
               <div class="tarhim-prayer-checks">
@@ -771,17 +892,18 @@
 
               <label style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">URL Audio MP3 Tarhim</label>
               <input type="text" id="input-tarhim-url" placeholder="https://.../tarhim.mp3">
+              <div id="tarhim-duration-info" style="font-size:0.8rem; color:#fbbf24;">Durasi Audio: Mendeteksi...</div>
               <button type="button" class="btn-action" id="btn-test-tarhim" style="margin-top:4px;">▶ Uji Coba / Stop Audio Tarhim</button>
             </div>
           </div>
 
           <div class="cat-content" data-cat-content="media" style="display:none;">
             <div class="tv-setting-row" data-menu="mainbanner">
-              <span class="row-label">URL Media Utama / Gambar</span>
+              <span class="row-label">URL / Gambar Utama</span>
               <span class="row-value" id="val-mainbanner">Default Islami</span>
             </div>
             <div class="tv-edit-panel" id="panel-mainbanner">
-              <input type="text" id="input-main-banner" placeholder="URL Gambar / Kosongkan untuk Default">
+              <input type="text" id="input-main-banner" placeholder="URL Gambar atau local://... / Kosongkan untuk Default">
             </div>
 
             <div class="tv-setting-row" data-menu="slideshow">
@@ -789,7 +911,7 @@
               <span class="row-value" id="val-slideshow">Default Islami</span>
             </div>
             <div class="tv-edit-panel" id="panel-slideshow">
-              <textarea id="input-slideshow-urls" rows="3" placeholder="Masukkan URL gambar / YouTube / Google Drive, pisahkan dengan baris baru (Enter)"></textarea>
+              <textarea id="input-slideshow-urls" rows="3" placeholder="Masukkan URL gambar / local://... / YouTube / Google Drive, pisahkan dengan baris baru (Enter)"></textarea>
             </div>
 
             <div class="tv-setting-row" data-menu="slidetimer">
@@ -930,7 +1052,7 @@
               <div class="qr-pairing-box">
                 <div class="qr-canvas-wrap" id="tv-qr-code"></div>
                 <div class="qr-info-text">
-                  <strong>Kontrol TV dari HP:</strong><br>
+                  <strong>Kontrol TV & Upload Gambar dari HP:</strong><br>
                   1. Scan QR Code di samping menggunakan kamera HP.<br>
                   2. Atau buka link aplikasi ini lalu tambahkan <code style="color:#fbbf24;" id="tv-remote-hash">#remote=...</code><br>
                   <span class="tv-code-badge" id="tv-peer-id-display">MEMUAT KODE...</span>
@@ -953,8 +1075,8 @@
             </div>
             <div class="tv-edit-panel" id="panel-about">
               <div style="font-size: 0.9rem; line-height: 1.5; color: #cbd5e1; padding: 4px 0;">
-                <strong style="color: var(--accent-color);">Display Jadwal Sholat Digital v1.2</strong><br>
-                Fitur Utama: Jadwal sholat akurat Kemenag, audio Shalawat Tarhim otomatis sebelum azan, hitung mundur azan & iqomah, multiple mode display (Banner, Video Stream YouTube, Fullscreen, Sidebar, Corner), kustomisasi tema warna, slideshow media, pengaturan font & <strong>Full Remote Control HP</strong>.<br><br>
+                <strong style="color: var(--accent-color);">Display Jadwal Sholat Digital v1.3</strong><br>
+                Fitur Utama: Jadwal sholat akurat Kemenag, audio Shalawat Tarhim otomatis 1x penuh sebelum azan, hitung mundur azan & iqomah, multiple mode display (Banner, Video Stream YouTube, Fullscreen, Sidebar, Corner), kustomisasi tema warna, upload gambar HP ke penyimpanan TV & <strong>Realtime Remote Control HP</strong>.<br><br>
                 <strong>Dibuat oleh: Arif Riyanto</strong>
               </div>
             </div>
@@ -1141,13 +1263,14 @@
     const controlsGroup = document.getElementById('controls-group');
 
     /* =======================================================
-       LOGIKA AUDIO SHALAWAT TARHIM
+       LOGIKA AUDIO SHALAWAT TARHIM (1X PENUH HINGGA WAKTU AZAN)
        ======================================================= */
     const tarhimAudio = document.getElementById('tarhim-audio');
     const tarhimBadge = document.getElementById('tarhim-badge');
     const tarhimBadgeText = document.getElementById('tarhim-badge-text');
     let activeTarhimKey = null; // contoh: "2026-11-20-maghrib"
     let isManualTarhimTest = false;
+    let tarhimDurationSec = 240; // Fallback 4 menit sampai metadata MP3 terbaca
 
     function convertDirectAudioUrl(url) {
       if (!url) return DEFAULT_TARHIM_URL;
@@ -1160,16 +1283,48 @@
       return url;
     }
 
-    function playTarhim(prayerLabel = '') {
-      const settings = getStoredSettings();
-      const audioSrc = convertDirectAudioUrl(settings.tarhimUrl || DEFAULT_TARHIM_URL);
+    function syncTarhimAudioSource(url) {
+      const audioSrc = convertDirectAudioUrl(url || DEFAULT_TARHIM_URL);
       if (tarhimAudio.src !== audioSrc) {
         tarhimAudio.src = audioSrc;
+        tarhimAudio.load();
       }
-      tarhimAudio.loop = true;
+    }
+
+    tarhimAudio.addEventListener('loadedmetadata', () => {
+      if (tarhimAudio.duration && isFinite(tarhimAudio.duration) && tarhimAudio.duration > 10) {
+        tarhimDurationSec = Math.ceil(tarhimAudio.duration);
+        const mins = Math.floor(tarhimDurationSec / 60);
+        const secs = tarhimDurationSec % 60;
+        const infoEl = document.getElementById('tarhim-duration-info');
+        if (infoEl) {
+          infoEl.textContent = `Durasi Audio Terdeteksi: ${mins} Menit ${secs} Detik (Otomatis mulai sebelum Azan)`;
+        }
+      }
+    });
+
+    tarhimAudio.addEventListener('ended', () => {
+      // Berjalan sekali saja dari awal sampai akhir, langsung berhenti saat selesai
+      tarhimBadge.classList.remove('playing');
+      isManualTarhimTest = false;
+      broadcastSettingsToRemote();
+    });
+
+    function playTarhim(prayerLabel = '', offsetSec = 0) {
+      const settings = getStoredSettings();
+      syncTarhimAudioSource(settings.tarhimUrl || DEFAULT_TARHIM_URL);
+      tarhimAudio.loop = false; // Hanya berjalan sekali dari awal sampai akhir
+
+      if (offsetSec > 0 && (!tarhimAudio.duration || offsetSec < tarhimAudio.duration)) {
+        try { tarhimAudio.currentTime = offsetSec; } catch (e) {}
+      } else {
+        try { tarhimAudio.currentTime = 0; } catch (e) {}
+      }
+
       tarhimAudio.play().then(() => {
         tarhimBadge.classList.add('playing');
         tarhimBadgeText.textContent = prayerLabel ? `Shalawat Tarhim Menjelang ${prayerLabel}` : 'Uji Coba Shalawat Tarhim';
+        broadcastSettingsToRemote();
       }).catch(err => {
         console.warn('Autoplay audio diblokir browser (klik layar TV sekali untuk mengizinkan audio):', err);
         showTvToast('⚠ Klik layar TV sekali agar audio Tarhim diizinkan browser');
@@ -1181,6 +1336,7 @@
         tarhimAudio.pause();
         tarhimAudio.currentTime = 0;
         tarhimBadge.classList.remove('playing');
+        broadcastSettingsToRemote();
       }
       isManualTarhimTest = false;
     }
@@ -1728,6 +1884,14 @@
 
     function processMediaUrl(url) {
       if (!url) return { type: 'image', url: DEFAULT_ISLAMIC_SLIDES[0] };
+      if (url.startsWith('local://')) {
+        const localId = url.replace('local://', '').trim();
+        const storedItem = tvStoredImagesCache[localId];
+        if (storedItem && storedItem.dataUrl) {
+          return { type: 'image', url: storedItem.dataUrl };
+        }
+        return { type: 'image', url: DEFAULT_ISLAMIC_SLIDES[0] };
+      }
       if (url.includes('youtube.com') || url.includes('youtu.be')) {
         return { type: 'youtube', url: convertYoutubeEmbedUrl(url) };
       }
@@ -1817,11 +1981,11 @@
       document.getElementById('val-iqomah').textContent = `${document.getElementById('input-iqomah-timer').value} Menit`;
 
       const tEnabled = document.getElementById('input-tarhim-enabled').value === 'true';
-      const tMin = document.getElementById('input-tarhim-minutes').value;
-      document.getElementById('val-tarhim').textContent = tEnabled ? `Aktif (${tMin} Menit Sebelum)` : "Non-Aktif";
+      document.getElementById('val-tarhim').textContent = tEnabled ? "Aktif (1x Penuh Hingga Azan)" : "Non-Aktif";
 
       document.getElementById('val-theme').textContent = document.getElementById('input-theme').options[document.getElementById('input-theme').selectedIndex].text;
-      document.getElementById('val-mainbanner').textContent = document.getElementById('input-main-banner').value ? "Kustom" : "Default Islami";
+      const mainVal = document.getElementById('input-main-banner').value;
+      document.getElementById('val-mainbanner').textContent = mainVal ? (mainVal.startsWith('local://') ? "Gambar Tersimpan TV" : "Kustom") : "Default Islami";
       document.getElementById('val-slideshow').textContent = document.getElementById('input-slideshow-urls').value ? "Kustom" : "Default Islami";
       
       if(document.getElementById('input-slide-timer')) {
@@ -1925,8 +2089,9 @@
       document.getElementById('input-iqomah-timer').value = settings.iqomahTimer || 10;
 
       document.getElementById('input-tarhim-enabled').value = settings.tarhimEnabled || 'true';
-      document.getElementById('input-tarhim-minutes').value = settings.tarhimMinutesBefore || 5;
       document.getElementById('input-tarhim-url').value = settings.tarhimUrl || DEFAULT_TARHIM_URL;
+      syncTarhimAudioSource(settings.tarhimUrl || DEFAULT_TARHIM_URL);
+
       const tp = settings.tarhimPrayers || DEFAULT_SETTINGS.tarhimPrayers;
       document.getElementById('chk-tarhim-subuh').checked = !!tp.subuh;
       document.getElementById('chk-tarhim-dzuhur').checked = !!tp.dzuhur;
@@ -2072,6 +2237,7 @@
               cityIdInput.value = c.id;
               suggestionsBox.classList.remove('show');
               saveCurrentSettings();
+              fetchPrayerTimes(c.id);
             });
             suggestionsBox.appendChild(item);
           });
@@ -2153,15 +2319,17 @@
       const settings = getStoredSettings();
       const iqomahMinutes = parseInt(settings.iqomahTimer) || 10;
 
-      // CEK JADWAL SHALAWAT TARHIM SEBELUM AZAN
+      // CEK JADWAL SHALAWAT TARHIM SEBELUM AZAN (1X PENUH HINGGA AZAN)
       const tarhimEnabled = settings.tarhimEnabled === 'true';
-      const tarhimBeforeSec = (parseInt(settings.tarhimMinutesBefore) || 5) * 60;
       const tarhimPrayers = settings.tarhimPrayers || {};
+      const actualDuration = (tarhimAudio.duration && isFinite(tarhimAudio.duration) && tarhimAudio.duration > 10)
+        ? Math.ceil(tarhimAudio.duration)
+        : tarhimDurationSec;
 
       let activePrayerMatch = times.find(t => t.name !== 'Imsak' && t.name !== 'Syuruq' && currentSeconds >= t.sec && currentSeconds <= t.sec + 180);
 
       if (activePrayerMatch) {
-        // Matikan audio tarhim otomatis saat waktu azan tiba
+        // Matikan audio tarhim tepat saat masuk waktu azan
         if (!isManualTarhimTest) stopTarhim();
 
         overlay.classList.add('active');
@@ -2173,11 +2341,11 @@
         let as = String(azanRem % 60).padStart(2, '0');
         eventTimer.textContent = `${am}:${as}`;
       } else {
-        // Cek apakah sedang dalam rentang waktu Tarhim sebelum azan
+        // Mulai tarhim 1x penuh sebelum azan sehingga selesai pas saat masuk waktu azan
         if (tarhimEnabled && !isManualTarhimTest) {
           const tarhimMatch = times.find(t => {
             if (!tarhimPrayers[t.key]) return false;
-            const startTarhimSec = t.sec - tarhimBeforeSec;
+            const startTarhimSec = t.sec - actualDuration;
             return currentSeconds >= startTarhimSec && currentSeconds < t.sec;
           });
 
@@ -2185,7 +2353,9 @@
             const keyId = `${dateStamp}-${tarhimMatch.key}`;
             if (activeTarhimKey !== keyId) {
               activeTarhimKey = keyId;
-              playTarhim(tarhimMatch.name);
+              const startTarhimSec = tarhimMatch.sec - actualDuration;
+              const elapsedSec = Math.max(0, currentSeconds - startTarhimSec);
+              playTarhim(tarhimMatch.name, elapsedSec);
             }
           } else if (activeTarhimKey) {
             activeTarhimKey = null;
@@ -2250,7 +2420,7 @@
     }
 
     /* =====================================================================
-       MODUL REMOTE KONTROL HP VIA PEERJS (WEBRTC DATA CHANNEL)
+       MODUL REMOTE KONTROL HP VIA PEERJS (REALTIME SYNC + UPLOAD GAMBAR)
        ===================================================================== */
     let tvPeer = null;
     let activeRemoteConnections = [];
@@ -2265,13 +2435,22 @@
       return id;
     }
 
+    function getStoredImagesMetadata() {
+      return Object.values(tvStoredImagesCache).map(item => ({
+        id: item.id,
+        name: item.name,
+        thumb: item.dataUrl
+      }));
+    }
+
     function broadcastSettingsToRemote() {
       if (activeRemoteConnections.length === 0) return;
       const payload = {
         type: 'SYNC_STATE',
         settings: getStoredSettings(),
         activeModeIdx: currentModeIdx,
-        tarhimPlaying: !tarhimAudio.paused
+        tarhimPlaying: !tarhimAudio.paused,
+        storedImages: getStoredImagesMetadata()
       };
       activeRemoteConnections.forEach(conn => {
         if (conn.open) conn.send(payload);
@@ -2317,7 +2496,8 @@
             type: 'SYNC_STATE',
             settings: getStoredSettings(),
             activeModeIdx: currentModeIdx,
-            tarhimPlaying: !tarhimAudio.paused
+            tarhimPlaying: !tarhimAudio.paused,
+            storedImages: getStoredImagesMetadata()
           });
         });
 
@@ -2339,7 +2519,7 @@
       });
     }
 
-    function handleRemoteCommandOnTv(data) {
+    async function handleRemoteCommandOnTv(data) {
       if (!data || !data.type) return;
 
       if (data.type === 'SET_MODE') {
@@ -2365,7 +2545,47 @@
           playTarhim('');
           showTvToast('▶ Memutar Audio Tarhim');
         }
+      } else if (data.type === 'UPLOAD_IMAGE_TO_TV') {
+        try {
+          const imgId = data.id || `img_${Date.now()}`;
+          const imgName = data.name || 'Gambar HP';
+          await saveImageToTvDB(imgId, imgName, data.dataUrl);
+
+          const current = getStoredSettings();
+          if (data.target === 'banner') {
+            current.mainBanner = `local://${imgId}`;
+          } else if (data.target === 'slideshow') {
+            const existing = (current.slidesText || '').split('\n').map(s => s.trim()).filter(Boolean);
+            existing.push(`local://${imgId}`);
+            current.slidesText = existing.join('\n');
+          }
+
+          localStorage.setItem('tv_jadwal_settings', JSON.stringify(current));
+          applySettings(current);
+          broadcastSettingsToRemote();
+          showTvToast(`🖼 Gambar "${imgName}" tersimpan di TV`);
+        } catch (err) {
+          console.error('Gagal menyimpan gambar ke TV:', err);
+          showTvToast('⚠ Gagal menyimpan gambar di TV');
+        }
+      } else if (data.type === 'DELETE_TV_IMAGE') {
+        const imgId = data.id;
+        await deleteImageFromTvDB(imgId);
+        const current = getStoredSettings();
+        if (current.mainBanner === `local://${imgId}`) {
+          current.mainBanner = '';
+        }
+        if (current.slidesText) {
+          current.slidesText = current.slidesText
+            .split('\n')
+            .map(s => s.trim())
+            .filter(s => s && s !== `local://${imgId}`)
+            .join('\n');
+        }
+        localStorage.setItem('tv_jadwal_settings', JSON.stringify(current));
+        applySettings(current);
         broadcastSettingsToRemote();
+        showTvToast('🗑 Gambar dihapus dari TV');
       } else if (data.type === 'UPDATE_SETTINGS') {
         const current = getStoredSettings();
         const merged = {
@@ -2382,37 +2602,67 @@
           fetchPrayerTimes(data.settings.cityId);
         }
         broadcastSettingsToRemote();
-        showTvToast('✅ Semua Pengaturan Diperbarui dari HP');
       }
     }
 
     /* =====================================================================
-       UI & LOGIKA HALAMAN REMOTE LENGKAP DI HP (#remote=KODE_TV)
+       UI & LOGIKA HALAMAN REMOTE REALTIME DI HP (#remote=KODE_TV)
        ===================================================================== */
+    function compressImageFile(file, maxWidth = 1600, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl);
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
     function initMobileRemoteUI(targetTvId) {
       document.body.classList.add('remote-mode');
       document.body.innerHTML = `
         <div class="remote-app">
           <div class="remote-header">
             <div>
-              <div style="font-size:0.72rem; color:#94a3b8;">REMOTE DISPLAY MASJID</div>
+              <div style="font-size:0.72rem; color:#94a3b8;">REMOTE REALTIME DISPLAY MASJID</div>
               <div style="font-size:1.05rem; font-weight:800; color:#fff;">${targetTvId}</div>
             </div>
-            <div class="remote-status-badge" id="rm-conn-status">Menghubungkan...</div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+              <div class="remote-status-badge" id="rm-conn-status">Menghubungkan...</div>
+              <div id="rm-sync-indicator" style="font-size:0.72rem; color:#34d399; font-weight:700; opacity:0; transition:opacity 0.25s;">✓ Tersinkron ke TV</div>
+            </div>
           </div>
 
           <div class="rm-tabs">
             <button class="rm-tab active" data-tab="tab-mode">Mode & Akses</button>
             <button class="rm-tab" data-tab="tab-masjid">Info Masjid</button>
             <button class="rm-tab" data-tab="tab-jadwal">Jadwal & Tarhim</button>
-            <button class="rm-tab" data-tab="tab-media">Media & Banner</button>
+            <button class="rm-tab" data-tab="tab-media">Media & Upload</button>
             <button class="rm-tab" data-tab="tab-tampilan">Tampilan & Font</button>
           </div>
 
           <!-- TAB 1: MODE & AKSES -->
           <div class="rm-tab-pane" id="tab-mode">
             <div class="remote-card">
-              <h4>Pilih Mode Layar TV</h4>
+              <h4>Pilih Mode Layar TV (Realtime)</h4>
               <div class="mode-grid">
                 <button class="rm-btn" data-mode="0">1. Banner Utama</button>
                 <button class="rm-btn" data-mode="1">2. Video YouTube</button>
@@ -2433,7 +2683,7 @@
           <!-- TAB 2: INFORMASI MASJID -->
           <div class="rm-tab-pane" id="tab-masjid" style="display:none;">
             <div class="remote-card">
-              <h4>Informasi Masjid</h4>
+              <h4>Informasi Masjid (Otomatis Update di TV)</h4>
               <div class="rm-field">
                 <label>Nama Masjid</label>
                 <input type="text" id="rm-masjid" placeholder="Nama Masjid">
@@ -2466,19 +2716,13 @@
             </div>
 
             <div class="remote-card" style="margin-top:12px;">
-              <h4>Audio Shalawat Tarhim Sebelum Azan</h4>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                <div class="rm-field">
-                  <label>Status Tarhim</label>
-                  <select id="rm-tarhim-enabled">
-                    <option value="true">Aktif</option>
-                    <option value="false">Non-Aktif</option>
-                  </select>
-                </div>
-                <div class="rm-field">
-                  <label>Menit Sebelum Azan</label>
-                  <input type="number" id="rm-tarhim-minutes" min="1" max="30" value="5">
-                </div>
+              <h4>Audio Shalawat Tarhim (1x Penuh Hingga Azan)</h4>
+              <div class="rm-field">
+                <label>Status Tarhim Otomatis</label>
+                <select id="rm-tarhim-enabled">
+                  <option value="true">Aktif (Diputar 1x Penuh & Selesai Tepat Saat Azan)</option>
+                  <option value="false">Non-Aktif</option>
+                </select>
               </div>
               <div class="rm-field">
                 <label>Nyalakan Tarhim Sebelum Azan:</label>
@@ -2497,17 +2741,41 @@
             </div>
           </div>
 
-          <!-- TAB 4: MEDIA & BANNER -->
+          <!-- TAB 4: MEDIA, UPLOAD GAMBAR & BANNER -->
           <div class="rm-tab-pane" id="tab-media" style="display:none;">
             <div class="remote-card">
-              <h4>Media Banner & Slideshow</h4>
+              <h4>Upload Gambar dari HP ke Penyimpanan TV</h4>
+              <div class="rm-upload-box">
+                <div style="font-size:0.84rem; color:#cbd5e1;">Pilih foto/poster dari galeri HP untuk disimpan permanen di memori TV:</div>
+                <input type="file" id="rm-file-upload" accept="image/*" style="display:none;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                  <button type="button" class="rm-btn" id="rm-btn-upload-banner" style="background:#f59e0b; color:#000; font-weight:800;">
+                    📤 Upload Jadi Banner Utama
+                  </button>
+                  <button type="button" class="rm-btn" id="rm-btn-upload-slide" style="background:#0284c7; color:#fff; font-weight:800;">
+                    📤 Upload ke Slideshow
+                  </button>
+                </div>
+                <div id="rm-upload-status" style="font-size:0.78rem; color:#94a3b8;"></div>
+              </div>
+
+              <div class="rm-field" style="margin-top:4px;">
+                <label>Gambar Tersimpan di Memori TV:</label>
+                <div class="rm-gallery-list" id="rm-tv-gallery">
+                  <div style="font-size:0.8rem; color:#64748b;">Belum ada gambar yang diupload ke TV.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="remote-card" style="margin-top:12px;">
+              <h4>URL Media Banner & Slideshow</h4>
               <div class="rm-field">
                 <label>URL Media Utama / Gambar</label>
                 <input type="text" id="rm-banner" placeholder="Kosongkan untuk default">
               </div>
               <div class="rm-field">
                 <label>Link Slideshow Sidebar/FS (Pisahkan dengan Enter)</label>
-                <textarea id="rm-slides" rows="3" placeholder="URL Gambar / Google Drive / YouTube"></textarea>
+                <textarea id="rm-slides" rows="3" placeholder="URL Gambar / local://... / Google Drive / YouTube"></textarea>
               </div>
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
                 <div class="rm-field">
@@ -2598,10 +2866,6 @@
               </div>
             </div>
           </div>
-
-          <div class="rm-floating-bar">
-            <button class="rm-submit" id="rm-btn-save">KIRIM & SIMPAN SEMUA KE TV</button>
-          </div>
         </div>
       `;
 
@@ -2613,6 +2877,156 @@
           tab.classList.add('active');
           document.getElementById(tab.dataset.tab).style.display = 'block';
         });
+      });
+
+      const statusBadge = document.getElementById('rm-conn-status');
+      const syncIndicator = document.getElementById('rm-sync-indicator');
+      const peer = new Peer();
+      let conn = null;
+      let isSyncingFromTv = false;
+      let realtimeDebounce = null;
+      let pendingUploadTarget = 'banner';
+
+      function flashSyncIndicator() {
+        syncIndicator.style.opacity = '1';
+        clearTimeout(syncIndicator._hideTimer);
+        syncIndicator._hideTimer = setTimeout(() => {
+          syncIndicator.style.opacity = '0';
+        }, 1600);
+      }
+
+      function sendRealtimeSettingsToTv() {
+        if (isSyncingFromTv || !conn || !conn.open) return;
+        const updatedSettings = {
+          masjid: document.getElementById('rm-masjid').value,
+          alamat: document.getElementById('rm-alamat').value,
+          runningText: document.getElementById('rm-running').value,
+          cityName: document.getElementById('rm-search-kota').value,
+          cityId: document.getElementById('rm-kota-id').value,
+          iqomahTimer: document.getElementById('rm-iqomah').value,
+          tarhimEnabled: document.getElementById('rm-tarhim-enabled').value,
+          tarhimUrl: document.getElementById('rm-tarhim-url').value,
+          tarhimPrayers: {
+            subuh: document.getElementById('rm-chk-subuh').checked,
+            dzuhur: document.getElementById('rm-chk-dzuhur').checked,
+            ashar: document.getElementById('rm-chk-ashar').checked,
+            maghrib: document.getElementById('rm-chk-maghrib').checked,
+            isya: document.getElementById('rm-chk-isya').checked
+          },
+          mainBanner: document.getElementById('rm-banner').value,
+          slidesText: document.getElementById('rm-slides').value,
+          slideTimer: document.getElementById('rm-slide-timer').value,
+          slideTimerFs: document.getElementById('rm-slide-timer-fs').value,
+          youtubeUrl: document.getElementById('rm-youtube').value,
+          theme: document.getElementById('rm-theme').value,
+          slideTransition: document.getElementById('rm-slide-transition').value,
+          hideRunningText: document.getElementById('rm-hide-running').value,
+          hideFsPopup: document.getElementById('rm-hide-fspopup').value,
+          fontSizeClock: document.getElementById('rm-font-clock').value,
+          fontSizeMasjid: document.getElementById('rm-font-masjid').value,
+          fontSizeAlamat: document.getElementById('rm-font-alamat').value,
+          fontSizeDate: document.getElementById('rm-font-date').value,
+          fontSizePrayer: document.getElementById('rm-font-prayer').value,
+          fontSizeRunning: document.getElementById('rm-font-running').value
+        };
+        conn.send({ type: 'UPDATE_SETTINGS', settings: updatedSettings });
+        flashSyncIndicator();
+      }
+
+      function scheduleRealtimePush() {
+        clearTimeout(realtimeDebounce);
+        realtimeDebounce = setTimeout(sendRealtimeSettingsToTv, 250);
+      }
+
+      // Auto-sync setiap input/select/checkbox di Remote HP
+      document.querySelectorAll('.remote-app input:not([type="file"]):not(#rm-search-kota), .remote-app select, .remote-app textarea').forEach(el => {
+        el.addEventListener('input', scheduleRealtimePush);
+        el.addEventListener('change', sendRealtimeSettingsToTv);
+      });
+
+      // Render Daftar Gambar Tersimpan di Memori TV
+      function renderTvGallery(imagesList) {
+        const container = document.getElementById('rm-tv-gallery');
+        if (!imagesList || imagesList.length === 0) {
+          container.innerHTML = '<div style="font-size:0.8rem; color:#64748b;">Belum ada gambar yang diupload ke TV.</div>';
+          return;
+        }
+        container.innerHTML = '';
+        imagesList.forEach(img => {
+          const row = document.createElement('div');
+          row.className = 'rm-gallery-item';
+          row.innerHTML = `
+            <div class="rm-gallery-info">
+              <img src="${img.thumb}" class="rm-gallery-thumb" alt="thumb">
+              <div style="font-size:0.8rem; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${img.name}</div>
+            </div>
+            <div class="rm-gallery-actions">
+              <button type="button" class="rm-mini-btn" style="background:#f59e0b; color:#000;" data-act="banner">Banner</button>
+              <button type="button" class="rm-mini-btn" style="background:#0284c7; color:#fff;" data-act="slide">+Slide</button>
+              <button type="button" class="rm-mini-btn" style="background:#ef4444; color:#fff;" data-act="del">Hapus</button>
+            </div>
+          `;
+          row.querySelector('[data-act="banner"]').addEventListener('click', () => {
+            document.getElementById('rm-banner').value = `local://${img.id}`;
+            sendRealtimeSettingsToTv();
+          });
+          row.querySelector('[data-act="slide"]').addEventListener('click', () => {
+            const ta = document.getElementById('rm-slides');
+            const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (!lines.includes(`local://${img.id}`)) {
+              lines.push(`local://${img.id}`);
+              ta.value = lines.join('\n');
+              sendRealtimeSettingsToTv();
+            }
+          });
+          row.querySelector('[data-act="del"]').addEventListener('click', () => {
+            if (conn && conn.open) {
+              conn.send({ type: 'DELETE_TV_IMAGE', id: img.id });
+            }
+          });
+          container.appendChild(row);
+        });
+      }
+
+      // Upload Gambar dari HP ke Penyimpanan TV
+      const fileInput = document.getElementById('rm-file-upload');
+      const uploadStatus = document.getElementById('rm-upload-status');
+
+      document.getElementById('rm-btn-upload-banner').addEventListener('click', () => {
+        pendingUploadTarget = 'banner';
+        fileInput.click();
+      });
+
+      document.getElementById('rm-btn-upload-slide').addEventListener('click', () => {
+        pendingUploadTarget = 'slideshow';
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!conn || !conn.open) {
+          uploadStatus.textContent = '⚠ Belum terhubung ke TV.';
+          return;
+        }
+        try {
+          uploadStatus.textContent = '⏳ Mengompresi & mengirim gambar ke TV...';
+          const compressedDataUrl = await compressImageFile(file, 1600, 0.82);
+          const imgId = `img_${Date.now()}`;
+          conn.send({
+            type: 'UPLOAD_IMAGE_TO_TV',
+            id: imgId,
+            name: file.name,
+            target: pendingUploadTarget,
+            dataUrl: compressedDataUrl
+          });
+          uploadStatus.textContent = `✓ Berhasil dikirim ke TV (${file.name})`;
+          setTimeout(() => { uploadStatus.textContent = ''; }, 3000);
+        } catch (err) {
+          uploadStatus.textContent = '⚠ Gagal memproses gambar.';
+        } finally {
+          fileInput.value = '';
+        }
       });
 
       // Muat Daftar Kota KEMENAG di HP untuk pencarian kota langsung dari Remote
@@ -2643,6 +3057,7 @@
               rmKotaInput.value = c.lokasi;
               rmKotaId.value = c.id;
               rmCityList.style.display = 'none';
+              sendRealtimeSettingsToTv();
             });
             rmCityList.appendChild(div);
           });
@@ -2652,32 +3067,30 @@
         }
       });
 
-      const statusBadge = document.getElementById('rm-conn-status');
-      const peer = new Peer();
-      let conn = null;
-
       peer.on('open', () => {
         conn = peer.connect(targetTvId, { reliable: true });
 
         conn.on('open', () => {
-          statusBadge.textContent = '● Terhubung ke TV';
+          statusBadge.textContent = '● Terhubung Realtime';
           statusBadge.classList.add('connected');
         });
 
         conn.on('data', (data) => {
           if (data.type === 'SYNC_STATE' && data.settings) {
+            isSyncingFromTv = true;
             const s = data.settings;
-            document.getElementById('rm-masjid').value = s.masjid || '';
-            document.getElementById('rm-alamat').value = s.alamat || '';
-            document.getElementById('rm-running').value = s.runningText || '';
+            const activeEl = document.activeElement;
 
-            document.getElementById('rm-search-kota').value = s.cityName || 'KOTA JAMBI';
+            if (activeEl?.id !== 'rm-masjid') document.getElementById('rm-masjid').value = s.masjid || '';
+            if (activeEl?.id !== 'rm-alamat') document.getElementById('rm-alamat').value = s.alamat || '';
+            if (activeEl?.id !== 'rm-running') document.getElementById('rm-running').value = s.runningText || '';
+
+            if (activeEl?.id !== 'rm-search-kota') document.getElementById('rm-search-kota').value = s.cityName || 'KOTA JAMBI';
             document.getElementById('rm-kota-id').value = s.cityId || '1609';
-            document.getElementById('rm-iqomah').value = s.iqomahTimer || 10;
+            if (activeEl?.id !== 'rm-iqomah') document.getElementById('rm-iqomah').value = s.iqomahTimer || 10;
 
             document.getElementById('rm-tarhim-enabled').value = s.tarhimEnabled || 'true';
-            document.getElementById('rm-tarhim-minutes').value = s.tarhimMinutesBefore || 5;
-            document.getElementById('rm-tarhim-url').value = s.tarhimUrl || DEFAULT_TARHIM_URL;
+            if (activeEl?.id !== 'rm-tarhim-url') document.getElementById('rm-tarhim-url').value = s.tarhimUrl || DEFAULT_TARHIM_URL;
             const tp = s.tarhimPrayers || DEFAULT_SETTINGS.tarhimPrayers;
             document.getElementById('rm-chk-subuh').checked = !!tp.subuh;
             document.getElementById('rm-chk-dzuhur').checked = !!tp.dzuhur;
@@ -2685,27 +3098,33 @@
             document.getElementById('rm-chk-maghrib').checked = !!tp.maghrib;
             document.getElementById('rm-chk-isya').checked = !!tp.isya;
 
-            document.getElementById('rm-banner').value = s.mainBanner || '';
-            document.getElementById('rm-slides').value = s.slidesText || '';
-            document.getElementById('rm-slide-timer').value = s.slideTimer || 5;
-            document.getElementById('rm-slide-timer-fs').value = s.slideTimerFs || 5;
-            document.getElementById('rm-youtube').value = s.youtubeUrl || '';
+            if (activeEl?.id !== 'rm-banner') document.getElementById('rm-banner').value = s.mainBanner || '';
+            if (activeEl?.id !== 'rm-slides') document.getElementById('rm-slides').value = s.slidesText || '';
+            if (activeEl?.id !== 'rm-slide-timer') document.getElementById('rm-slide-timer').value = s.slideTimer || 5;
+            if (activeEl?.id !== 'rm-slide-timer-fs') document.getElementById('rm-slide-timer-fs').value = s.slideTimerFs || 5;
+            if (activeEl?.id !== 'rm-youtube') document.getElementById('rm-youtube').value = s.youtubeUrl || '';
 
             document.getElementById('rm-theme').value = s.theme || 'amber';
             document.getElementById('rm-slide-transition').value = s.slideTransition || 'fade';
             document.getElementById('rm-hide-running').value = s.hideRunningText || 'false';
             document.getElementById('rm-hide-fspopup').value = s.hideFsPopup || 'false';
 
-            document.getElementById('rm-font-clock').value = s.fontSizeClock || '3.2';
-            document.getElementById('rm-font-masjid').value = s.fontSizeMasjid || '1.5';
-            document.getElementById('rm-font-alamat').value = s.fontSizeAlamat || '0.95';
-            document.getElementById('rm-font-date').value = s.fontSizeDate || '1.35';
-            document.getElementById('rm-font-prayer').value = s.fontSizePrayer || '1.7';
-            document.getElementById('rm-font-running').value = s.fontSizeRunning || '1.15';
+            if (activeEl?.id !== 'rm-font-clock') document.getElementById('rm-font-clock').value = s.fontSizeClock || '3.2';
+            if (activeEl?.id !== 'rm-font-masjid') document.getElementById('rm-font-masjid').value = s.fontSizeMasjid || '1.5';
+            if (activeEl?.id !== 'rm-font-alamat') document.getElementById('rm-font-alamat').value = s.fontSizeAlamat || '0.95';
+            if (activeEl?.id !== 'rm-font-date') document.getElementById('rm-font-date').value = s.fontSizeDate || '1.35';
+            if (activeEl?.id !== 'rm-font-prayer') document.getElementById('rm-font-prayer').value = s.fontSizePrayer || '1.7';
+            if (activeEl?.id !== 'rm-font-running') document.getElementById('rm-font-running').value = s.fontSizeRunning || '1.15';
 
             document.querySelectorAll('.rm-btn[data-mode]').forEach(btn => {
               btn.classList.toggle('active-mode', parseInt(btn.dataset.mode) === data.activeModeIdx);
             });
+
+            if (data.storedImages) {
+              renderTvGallery(data.storedImages);
+            }
+
+            isSyncingFromTv = false;
           }
         });
 
@@ -2719,6 +3138,7 @@
         btn.addEventListener('click', () => {
           if (conn && conn.open) {
             conn.send({ type: 'SET_MODE', modeIdx: parseInt(btn.dataset.mode) });
+            flashSyncIndicator();
           }
         });
       });
@@ -2733,50 +3153,6 @@
 
       document.getElementById('rm-btn-test-tarhim').addEventListener('click', () => {
         if (conn && conn.open) conn.send({ type: 'TEST_TARHIM' });
-      });
-
-      document.getElementById('rm-btn-save').addEventListener('click', () => {
-        if (!conn || !conn.open) {
-          alert('Belum terhubung ke TV. Pastikan TV menyala dan terhubung internet.');
-          return;
-        }
-        const updatedSettings = {
-          masjid: document.getElementById('rm-masjid').value,
-          alamat: document.getElementById('rm-alamat').value,
-          runningText: document.getElementById('rm-running').value,
-          cityName: document.getElementById('rm-search-kota').value,
-          cityId: document.getElementById('rm-kota-id').value,
-          iqomahTimer: document.getElementById('rm-iqomah').value,
-          tarhimEnabled: document.getElementById('rm-tarhim-enabled').value,
-          tarhimMinutesBefore: document.getElementById('rm-tarhim-minutes').value,
-          tarhimUrl: document.getElementById('rm-tarhim-url').value,
-          tarhimPrayers: {
-            subuh: document.getElementById('rm-chk-subuh').checked,
-            dzuhur: document.getElementById('rm-chk-dzuhur').checked,
-            ashar: document.getElementById('rm-chk-ashar').checked,
-            maghrib: document.getElementById('rm-chk-maghrib').checked,
-            isya: document.getElementById('rm-chk-isya').checked
-          },
-          mainBanner: document.getElementById('rm-banner').value,
-          slidesText: document.getElementById('rm-slides').value,
-          slideTimer: document.getElementById('rm-slide-timer').value,
-          slideTimerFs: document.getElementById('rm-slide-timer-fs').value,
-          youtubeUrl: document.getElementById('rm-youtube').value,
-          theme: document.getElementById('rm-theme').value,
-          slideTransition: document.getElementById('rm-slide-transition').value,
-          hideRunningText: document.getElementById('rm-hide-running').value,
-          hideFsPopup: document.getElementById('rm-hide-fspopup').value,
-          fontSizeClock: document.getElementById('rm-font-clock').value,
-          fontSizeMasjid: document.getElementById('rm-font-masjid').value,
-          fontSizeAlamat: document.getElementById('rm-font-alamat').value,
-          fontSizeDate: document.getElementById('rm-font-date').value,
-          fontSizePrayer: document.getElementById('rm-font-prayer').value,
-          fontSizeRunning: document.getElementById('rm-font-running').value
-        };
-        conn.send({ type: 'UPDATE_SETTINGS', settings: updatedSettings });
-        const saveBtn = document.getElementById('rm-btn-save');
-        saveBtn.textContent = '✓ SEMUA PENGATURAN TERSIMPAN DI TV!';
-        setTimeout(() => { saveBtn.textContent = 'KIRIM & SIMPAN SEMUA KE TV'; }, 2200);
       });
     }
 
