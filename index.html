@@ -59,6 +59,7 @@
       cityName: "KOTA JAMBI",
       iqomahTimer: 10,
       theme: "amber",
+      azanOverlayColor: "emerald",
       mainBanner: "",
       slidesText: "",
       youtubeUrl: "https://www.youtube.com/watch?v=live_stream",
@@ -73,7 +74,7 @@
       fontSizeDate: "1.35",
       fontSizePrayer: "1.7",
       fontSizeRunning: "1.15",
-      runningText: "Selamat Datang di Masjid Al Jihad - Jagalah Shaf dan Rapikan Barisan",
+      runningText: "Kajian Rutin: Setiap Jumat, setelah Shalat Maghrib • Jagalah Shaf dan Rapikan Barisan",
       tarhimEnabled: "true",
       tarhimUrl: DEFAULT_TARHIM_URL,
       tarhimPrayers: {
@@ -85,20 +86,14 @@
       }
     };
 
-    /* =======================================================
-       PENYIMPANAN GAMBAR LOKAL TV (INDEXEDDB)
-       ======================================================= */
     const TV_DB_NAME = 'TvJadwalMediaDB';
     const TV_DB_STORE = 'uploaded_images';
     let tvMediaDb = null;
-    let tvStoredImagesCache = {}; // { id: { id, name, dataUrl } }
+    let tvStoredImagesCache = {};
 
     function initTvMediaDB() {
       return new Promise((resolve) => {
-        if (!window.indexedDB) {
-          resolve(null);
-          return;
-        }
+        if (!window.indexedDB) { resolve(null); return; }
         const request = indexedDB.open(TV_DB_NAME, 1);
         request.onupgradeneeded = (e) => {
           const db = e.target.result;
@@ -116,18 +111,13 @@
 
     function loadAllTvStoredImages() {
       return new Promise((resolve) => {
-        if (!tvMediaDb) {
-          resolve({});
-          return;
-        }
+        if (!tvMediaDb) { resolve({}); return; }
         const tx = tvMediaDb.transaction(TV_DB_STORE, 'readonly');
         const store = tx.objectStore(TV_DB_STORE);
         const req = store.getAll();
         req.onsuccess = () => {
           tvStoredImagesCache = {};
-          (req.result || []).forEach(item => {
-            tvStoredImagesCache[item.id] = item;
-          });
+          (req.result || []).forEach(item => { tvStoredImagesCache[item.id] = item; });
           resolve(tvStoredImagesCache);
         };
         req.onerror = () => resolve(tvStoredImagesCache);
@@ -156,10 +146,7 @@
     function deleteImageFromTvDB(id) {
       return new Promise((resolve) => {
         delete tvStoredImagesCache[id];
-        if (!tvMediaDb) {
-          resolve();
-          return;
-        }
+        if (!tvMediaDb) { resolve(); return; }
         const tx = tvMediaDb.transaction(TV_DB_STORE, 'readwrite');
         const store = tx.objectStore(TV_DB_STORE);
         store.delete(id);
@@ -209,6 +196,7 @@
         cityName: document.getElementById('input-search-kota').value,
         iqomahTimer: document.getElementById('input-iqomah-timer').value,
         theme: document.getElementById('input-theme').value,
+        azanOverlayColor: document.getElementById('input-azan-overlay-color').value,
         mainBanner: document.getElementById('input-main-banner').value,
         slideTimer: document.getElementById('input-slide-timer') ? document.getElementById('input-slide-timer').value : 5,
         slideTimerFs: document.getElementById('input-slide-timer-fs') ? document.getElementById('input-slide-timer-fs').value : 5,
@@ -235,7 +223,7 @@
         },
         activeModeIdx: currentModeIdx
       };
-      
+
       localStorage.setItem('tv_jadwal_settings', JSON.stringify(settings));
       applySettings(settings);
       updateMenuValuesDisplay();
@@ -255,6 +243,13 @@
       --ashar-color: #f97316;
       --maghrib-color: #ef4444;
       --isya-color: #8b5cf6;
+
+      --azan-overlay-side: rgba(5, 92, 54, 0.94);
+      --azan-overlay-mid: rgba(12, 118, 68, 0.78);
+      --azan-overlay-dark: rgba(3, 66, 38, 0.98);
+      --azan-card-accent: #0d7a49;
+      --azan-card-dark: #065331;
+      --azan-card-border: rgba(187, 247, 208, 0.85);
 
       --font-size-clock: 3.2rem;
       --font-size-masjid: 1.5rem;
@@ -282,15 +277,9 @@
       position: absolute; top: 50%; right: 10px; transform: translateY(-50%); z-index: 100;
       display: flex; flex-direction: column; gap: 8px; align-items: center;
       transition: opacity 0.5s ease, visibility 0.5s ease;
-      opacity: 1;
-      visibility: visible;
+      opacity: 1; visibility: visible;
     }
-
-    .controls-group.hidden-controls {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
+    .controls-group.hidden-controls { opacity: 0; visibility: hidden; pointer-events: none; }
 
     .btn-control {
       width: 32px; height: 32px;
@@ -314,7 +303,6 @@
     }
     .tv-toast.show { transform: translateY(0); opacity: 1; }
 
-    /* INDIKATOR AUDIO TARHIM AKTIF DI LAYAR TV */
     .tarhim-badge {
       position: absolute; top: 16px; left: 16px; z-index: 90;
       background: rgba(15, 23, 42, 0.88); border: 1px solid var(--accent-color);
@@ -323,10 +311,7 @@
       backdrop-filter: blur(8px);
     }
     .tarhim-badge.playing { display: flex; }
-    .tarhim-dot {
-      width: 10px; height: 10px; border-radius: 50%; background: #10b981;
-      animation: pulseTarhim 1s infinite;
-    }
+    .tarhim-dot { width: 10px; height: 10px; border-radius: 50%; background: #10b981; animation: pulseTarhim 1s infinite; }
     @keyframes pulseTarhim { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.5; } }
 
     .settings-modal-overlay {
@@ -353,7 +338,6 @@
     .tv-menu-hint { font-size: 0.85rem; color: #94a3b8; background: rgba(255,255,255,0.08); padding: 6px 12px; border-radius: 6px; }
 
     .tv-menu-body { display: flex; flex: 1; overflow: hidden; }
-
     .tv-categories {
       width: 260px; background: rgba(15, 23, 42, 0.6); border-right: 1px solid rgba(255,255,255,0.1);
       padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
@@ -379,22 +363,15 @@
     .row-label { font-size: 0.95rem; font-weight: 600; color: #e2e8f0; }
     .row-value { font-size: 0.9rem; font-weight: 700; color: #f8fafc; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .tv-edit-panel {
-      display: none; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 8px; margin-top: -6px; margin-bottom: 6px;
-    }
+    .tv-edit-panel { display: none; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 8px; margin-top: -6px; margin-bottom: 6px; }
     .tv-setting-row.editing + .tv-edit-panel { display: flex; flex-direction: column; gap: 8px; }
 
     .tv-edit-panel input[type="text"], .tv-edit-panel input[type="number"], .tv-edit-panel select, .tv-edit-panel textarea {
       width: 100%; padding: 10px 14px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.3);
       background: #1e293b; color: #fff; font-size: 0.95rem; outline: none;
     }
-    .tv-edit-panel input:focus, .tv-edit-panel select:focus, .tv-edit-panel textarea:focus {
-      border-color: #10b981; background: rgba(16, 185, 129, 0.15);
-    }
 
-    .tarhim-prayer-checks {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px;
-    }
+    .tarhim-prayer-checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
     .tarhim-chk-label {
       display: flex; align-items: center; gap: 6px; background: #1e293b;
       padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
@@ -402,13 +379,8 @@
     }
     .tarhim-chk-label input { width: 16px; height: 16px; accent-color: var(--accent-color); }
 
-    .qr-pairing-box {
-      display: flex; align-items: center; gap: 20px; padding: 12px;
-      background: rgba(255,255,255,0.04); border-radius: 10px;
-    }
-    .qr-canvas-wrap {
-      background: #ffffff; padding: 10px; border-radius: 10px; flex-shrink: 0;
-    }
+    .qr-pairing-box { display: flex; align-items: center; gap: 20px; padding: 12px; background: rgba(255,255,255,0.04); border-radius: 10px; }
+    .qr-canvas-wrap { background: #ffffff; padding: 10px; border-radius: 10px; flex-shrink: 0; }
     .qr-info-text { font-size: 0.9rem; color: #cbd5e1; line-height: 1.5; }
     .tv-code-badge {
       display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 6px;
@@ -422,9 +394,7 @@
       z-index: 600; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.6);
     }
     .city-suggestions.show { display: block; }
-    .city-suggestion-item {
-      padding: 8px 12px; font-size: 0.85rem; color: #cbd5e1; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05);
-    }
+    .city-suggestion-item { padding: 8px 12px; font-size: 0.85rem; color: #cbd5e1; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); }
     .city-suggestion-item:hover, .city-suggestion-item.focused { background: var(--accent-color); color: #000; }
 
     .btn-action { background: var(--accent-color); color: #000; font-weight: 700; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; text-align: center; }
@@ -451,24 +421,19 @@
     .header-divider { width: 2px; height: 35px; background: #e2e8f0; }
 
     .main-wrapper { flex: 1; display: flex; position: relative; overflow: hidden; width: 100%; height: 100%; min-height: 0; transition: all 0.5s ease-in-out; }
-    .center-banner { 
-      flex: 1; position: relative; width: 100%; height: 100%; overflow: hidden; 
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); 
-    }
+    .center-banner { flex: 1; position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
     .banner-inner { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
 
-    .bg-image { 
-      position: absolute; top: 0; left: 0; z-index: 2; width: 100%; height: 100%; 
-      object-fit: cover; opacity: 1; filter: none !important; 
-      transition: opacity var(--slide-trans-duration) ease-in-out, transform var(--slide-trans-duration) ease-in-out; 
+    .bg-image {
+      position: absolute; top: 0; left: 0; z-index: 2; width: 100%; height: 100%;
+      object-fit: cover; opacity: 1; filter: none !important;
+      transition: opacity var(--slide-trans-duration) ease-in-out, transform var(--slide-trans-duration) ease-in-out;
     }
 
     .trans-fade .bg-image { opacity: 0; }
     .trans-fade .bg-image.active-slide { opacity: 1; }
-
     .trans-zoom .bg-image { transform: scale(1.1); opacity: 0; }
     .trans-zoom .bg-image.active-slide { transform: scale(1); opacity: 1; }
-
     .trans-slide .bg-image { transform: translateX(100%); opacity: 1; }
     .trans-slide .bg-image.active-slide { transform: translateX(0); opacity: 1; }
 
@@ -482,13 +447,9 @@
       border-radius: 16px; padding: 10px 20px; color: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
       align-items: center; justify-content: space-between; text-align: center; gap: 15px;
     }
-    .video-popup-clock { 
-      font-size: var(--font-size-clock); font-weight: 800; color: #ffffff; line-height: 1; letter-spacing: -1px; white-space: nowrap; 
-      display: flex; align-items: center; padding-right: 5px;
-    }
+    .video-popup-clock { font-size: var(--font-size-clock); font-weight: 800; color: #ffffff; line-height: 1; letter-spacing: -1px; white-space: nowrap; display: flex; align-items: center; padding-right: 5px; }
     .video-popup-date { padding-left: 5px; text-align: center; white-space: nowrap; }
     .video-popup-divider { width: 1px; height: 35px; background: rgba(255, 255, 255, 0.25); flex-shrink: 0; }
-    
     .video-popup-center { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
     .video-popup-title { font-size: var(--font-size-masjid); font-weight: 800; color: var(--accent-color); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .video-popup-address { font-size: var(--font-size-alamat); color: #cbd5e1; font-weight: 500; width: 100%; overflow: hidden; white-space: nowrap; position: relative; display: flex; margin-top: 2px; }
@@ -523,7 +484,6 @@
     }
 
     .corner-widgets-container { display: none; }
-    
     .corner-clock-box {
       position: absolute; bottom: 25px; right: 25px; z-index: 35;
       background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.2);
@@ -533,7 +493,6 @@
     .corner-clock-time { font-size: var(--font-size-clock); font-weight: 800; color: #ffffff; line-height: 1; letter-spacing: -1px; }
     .corner-clock-gregorian { font-size: 0.95rem; font-weight: 600; color: #cbd5e1; margin-top: 4px; }
     .corner-clock-hijri { font-size: 0.85rem; font-weight: 700; color: var(--accent-color); margin-top: 2px; }
-
     .corner-prayer-box {
       position: absolute; bottom: 25px; left: 25px; z-index: 35;
       background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.2);
@@ -541,20 +500,274 @@
       display: flex; align-items: center; gap: 16px;
     }
 
+    /* =======================================================
+       MODE 6: DISPLAY OVERLAY GRADASI + FOTO UTAMA
+       ======================================================= */
+    .azan-tv-layout {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      padding: 2% 3.2% 1.8%;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .azan-tv-gradient-layer {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background:
+        linear-gradient(
+          90deg,
+          var(--azan-overlay-side) 0%,
+          var(--azan-overlay-mid) 36%,
+          rgba(15, 23, 42, 0.16) 58%,
+          var(--azan-overlay-side) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(15, 23, 42, 0.42) 0%,
+          rgba(15, 23, 42, 0.08) 42%,
+          var(--azan-overlay-side) 76%,
+          var(--azan-overlay-dark) 100%
+        );
+      transition: background 0.35s ease;
+    }
+
+    .azan-tv-top {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .azan-tv-mosque-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: right;
+      color: #ffffff;
+      max-width: 48%;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+    .azan-tv-mosque-box svg {
+      width: 42px;
+      height: 42px;
+      fill: #ffffff;
+      flex-shrink: 0;
+    }
+    .azan-tv-mosque-name {
+      font-size: clamp(1.3rem, 2.2vw, 2.1rem);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .azan-tv-mosque-addr {
+      font-size: clamp(0.8rem, 1.1vw, 1.05rem);
+      color: rgba(255, 255, 255, 0.92);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .azan-tv-bottom-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 14px;
+      margin-top: auto;
+    }
+
+    .azan-tv-clock-block {
+      color: #ffffff;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      margin-bottom: 2px;
+    }
+    .azan-tv-clock {
+      font-size: clamp(3.3rem, 6vw, 5.4rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -1.5px;
+    }
+    .azan-tv-gregorian {
+      font-size: clamp(1.08rem, 1.75vw, 1.55rem);
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .azan-tv-hijri {
+      font-size: clamp(0.98rem, 1.5vw, 1.32rem);
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      margin-top: 2px;
+    }
+
+    .azan-tv-cards-row {
+      display: grid;
+      grid-template-columns: 1.72fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .azan-tv-schedule-card {
+      background: rgba(242, 248, 245, 0.94);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 15px 20px 19px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+    }
+    .azan-tv-schedule-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--azan-card-dark);
+      font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+      font-weight: 800;
+      margin-bottom: 11px;
+    }
+    .azan-tv-schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .azan-tv-slot {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 11px 8px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      position: relative;
+      transition: transform 0.25s ease;
+    }
+    .azan-tv-slot-name {
+      font-size: clamp(0.85rem, 1.15vw, 1.05rem);
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 4px;
+    }
+    .azan-tv-slot-time {
+      font-size: clamp(1.25rem, 2vw, 1.85rem);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .azan-tv-slot.active {
+      background: linear-gradient(180deg, var(--azan-card-accent) 0%, var(--azan-card-dark) 100%);
+      border-color: var(--azan-card-border);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+    }
+    .azan-tv-slot.active .azan-tv-slot-name,
+    .azan-tv-slot.active .azan-tv-slot-time {
+      color: #ffffff;
+    }
+    .azan-tv-slot.active::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -10px;
+      transform: translateX(-50%);
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 10px solid var(--azan-card-dark);
+    }
+
+    .azan-tv-countdown-card {
+      background: linear-gradient(145deg, var(--azan-card-accent) 0%, var(--azan-card-dark) 100%);
+      border-radius: 20px;
+      padding: 15px 22px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+    }
+    .azan-tv-cd-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .azan-tv-cd-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+    .azan-tv-cd-label {
+      font-size: clamp(0.95rem, 1.35vw, 1.25rem);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .azan-tv-cd-timer {
+      font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      margin: 4px 0;
+    }
+    .azan-tv-cd-sub {
+      font-size: clamp(0.85rem, 1.15vw, 1.05rem);
+      color: rgba(255, 255, 255, 0.9);
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .azan-tv-footer {
+      background: rgba(242, 248, 245, 0.95);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+      min-height: 48px;
+    }
+    .azan-tv-footer-tag {
+      background: linear-gradient(135deg, var(--azan-card-accent) 0%, var(--azan-card-dark) 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: clamp(0.9rem, 1.25vw, 1.15rem);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      box-shadow: 4px 0 14px rgba(0, 0, 0, 0.16);
+    }
+    .azan-tv-footer-marquee-wrap {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 0 18px;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: clamp(0.9rem, 1.25vw, 1.15rem);
+    }
+    .azan-tv-footer-marquee {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marquee 38s linear infinite;
+    }
+
     .prayer-bar-wrapper {
       background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
       display: flex; flex-direction: column; z-index: 10; box-shadow: 0 -4px 15px rgba(0,0,0,0.05); flex-shrink: 0;
       transition: all 0.5s ease-in-out;
     }
-    .prayer-bar {
-      display: grid; grid-template-columns: repeat(7, 1fr); padding: 0.35rem 0.8rem; gap: 0.4rem; align-items: center;
-    }
-    .prayer-item {
-      text-align: center; padding: 0.35rem 0.15rem; border-radius: 10px; transition: all 0.3s ease; position: relative; overflow: hidden;
-    }
-    .prayer-item::after {
-      content: ''; position: absolute; bottom: 0; left: 15%; right: 15%; height: 3px; border-radius: 3px;
-    }
+    .prayer-bar { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0.35rem 0.8rem; gap: 0.4rem; align-items: center; }
+    .prayer-item { text-align: center; padding: 0.35rem 0.15rem; border-radius: 10px; transition: all 0.3s ease; position: relative; overflow: hidden; }
+    .prayer-item::after { content: ''; position: absolute; bottom: 0; left: 15%; right: 15%; height: 3px; border-radius: 3px; }
     #card-imsak::after { background-color: var(--imsak-color); }
     #card-subuh::after { background-color: var(--subuh-color); }
     #card-terbit::after { background-color: var(--syuruq-color); }
@@ -565,12 +778,10 @@
 
     .prayer-name { font-size: 0.95rem; font-weight: 700; color: #475569; margin-bottom: 0.05rem; }
     .prayer-time { font-size: var(--font-size-prayer); font-weight: 800; color: #0f172a; letter-spacing: -0.5px; line-height: 1.1; }
-    
     .prayer-countdown {
       font-size: 0.7rem; font-weight: 700; color: #ffffff; margin-top: 0.15rem;
       background: rgba(0, 0, 0, 0.25); padding: 1px 5px; border-radius: 4px; display: inline-block;
     }
-
     .prayer-item.active { background: var(--accent-color); box-shadow: 0 4px 14px var(--accent-glow); transform: translateY(-3px); padding: 0.4rem 0.15rem; }
     .prayer-item.active .prayer-name, .prayer-item.active .prayer-time { color: #ffffff; }
 
@@ -596,7 +807,6 @@
 
     #mode-fullscreen:checked ~ .display-container header,
     #mode-fullscreen:checked ~ .display-container .prayer-bar-wrapper { display: none !important; }
-    
     #mode-fullscreen:checked ~ .display-container .fullscreen-footer-popup.show-fs-popup { display: flex !important; }
     #mode-fullscreen:checked ~ .display-container .bg-image { object-fit: contain; }
 
@@ -605,196 +815,60 @@
     #mode-corner:checked ~ .display-container .corner-widgets-container { display: block !important; }
     #mode-corner:checked ~ .display-container .bg-image { object-fit: cover; }
 
+    #mode-azan-tv:checked ~ .display-container header,
+    #mode-azan-tv:checked ~ .display-container .prayer-bar-wrapper,
+    #mode-azan-tv:checked ~ .display-container .running-text-bar { display: none !important; }
+    #mode-azan-tv:checked ~ .display-container .azan-tv-gradient-layer { display: block !important; }
+    #mode-azan-tv:checked ~ .display-container .azan-tv-layout { display: flex !important; }
+    #mode-azan-tv:checked ~ .display-container .bg-image { object-fit: cover; opacity: 1 !important; }
+
     #mode-sidebar:checked ~ .display-container .prayer-bar-wrapper {
-      width: 260px !important;
-      height: 100% !important;
-      border-right: 2px solid #e2e8f0 !important;
-      box-shadow: 4px 0 15px rgba(0,0,0,0.05) !important;
-      background: rgba(255, 255, 255, 0.98) !important;
-      flex-shrink: 0 !important;
-      justify-content: space-between;
+      width: 260px !important; height: 100% !important; border-right: 2px solid #e2e8f0 !important;
+      box-shadow: 4px 0 15px rgba(0,0,0,0.05) !important; background: rgba(255, 255, 255, 0.98) !important;
+      flex-shrink: 0 !important; justify-content: space-between;
     }
     #mode-sidebar:checked ~ .display-container .prayer-bar {
-      display: flex !important;
-      flex-direction: column !important;
-      height: 100% !important;
-      grid-template-columns: none !important;
-      justify-content: space-around !important;
-      padding: 0.5rem 0.4rem !important;
+      display: flex !important; flex-direction: column !important; height: 100% !important;
+      grid-template-columns: none !important; justify-content: space-around !important; padding: 0.5rem 0.4rem !important;
     }
     #mode-sidebar:checked ~ .display-container .prayer-item {
-      width: 100% !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      justify-content: center !important;
-      padding: 0.5rem 0.8rem !important;
+      width: 100% !important; display: flex !important; flex-direction: column !important;
+      align-items: flex-start !important; justify-content: center !important; padding: 0.5rem 0.8rem !important;
     }
-    #mode-sidebar:checked ~ .display-container .prayer-item::after {
-      left: 0; top: 15%; bottom: 15%; right: auto; width: 3px; height: 70%;
-    }
-    #mode-sidebar:checked ~ .display-container .prayer-item.active {
-      transform: translateX(4px) !important;
-      padding: 0.6rem 0.8rem !important;
-    }
-    #mode-sidebar:checked ~ .display-container .prayer-name {
-      font-size: 0.95rem !important;
-      margin-bottom: 0.15rem !important;
-      color: #475569 !important;
-      font-weight: 800 !important;
-    }
-    #mode-sidebar:checked ~ .display-container .prayer-item .sidebar-item-top {
-      display: flex !important;
-      width: 100% !important;
-      justify-content: space-between !important;
-      align-items: center !important;
-    }
-    #mode-sidebar:checked ~ .display-container .prayer-item .sidebar-item-bottom {
-      display: flex !important;
-      width: 100% !important;
-      justify-content: flex-start !important;
-      align-items: center !important;
-      margin-top: 2px;
-    }
-    #mode-sidebar:checked ~ .display-container .prayer-time {
-      font-size: calc(var(--font-size-prayer) * 0.85) !important;
-      color: #0f172a !important;
-    }
-    #mode-sidebar:checked ~ .display-container .prayer-countdown {
-      margin-top: 0 !important;
-      font-size: 0.75rem !important;
-    }
+    #mode-sidebar:checked ~ .display-container .prayer-item::after { left: 0; top: 15%; bottom: 15%; right: auto; width: 3px; height: 70%; }
+    #mode-sidebar:checked ~ .display-container .prayer-item.active { transform: translateX(4px) !important; padding: 0.6rem 0.8rem !important; }
+    #mode-sidebar:checked ~ .display-container .prayer-name { font-size: 0.95rem !important; margin-bottom: 0.15rem !important; color: #475569 !important; font-weight: 800 !important; }
+    #mode-sidebar:checked ~ .display-container .prayer-item .sidebar-item-top { display: flex !important; width: 100% !important; justify-content: space-between !important; align-items: center !important; }
+    #mode-sidebar:checked ~ .display-container .prayer-item .sidebar-item-bottom { display: flex !important; width: 100% !important; justify-content: flex-start !important; align-items: center !important; margin-top: 2px; }
+    #mode-sidebar:checked ~ .display-container .prayer-time { font-size: calc(var(--font-size-prayer) * 0.85) !important; color: #0f172a !important; }
+    #mode-sidebar:checked ~ .display-container .prayer-countdown { margin-top: 0 !important; font-size: 0.75rem !important; }
     #mode-sidebar:checked ~ .display-container .bg-image { opacity: 1 !important; object-fit: contain !important; }
 
-    /* =======================================================
-       STYLE KHUSUS ANTARMUKA REMOTE CONTROL DI HP
-       ======================================================= */
-    body.remote-mode {
-      overflow-y: auto;
-      align-items: flex-start;
-      background: #0b1120;
-      color: #f8fafc;
-      user-select: auto;
-    }
-    .remote-app {
-      width: 100%; max-width: 540px; margin: 0 auto; padding: 14px;
-      display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px;
-    }
+    /* Remote HP */
+    body.remote-mode { overflow-y: auto; align-items: flex-start; background: #0b1120; color: #f8fafc; user-select: auto; }
+    .remote-app { width: 100%; max-width: 540px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px; }
     .remote-header {
-      background: #1e293b; border: 1px solid rgba(255,255,255,0.1);
-      padding: 14px 16px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 10px; z-index: 50; box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.1); padding: 14px 16px; border-radius: 16px;
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 10px; z-index: 50; box-shadow: 0 8px 25px rgba(0,0,0,0.5);
     }
-    .remote-status-badge {
-      font-size: 0.78rem; font-weight: 700; padding: 5px 10px; border-radius: 20px;
-      background: rgba(245, 158, 11, 0.2); color: #fbbf24;
-    }
-    .remote-status-badge.connected {
-      background: rgba(16, 185, 129, 0.2); color: #34d399;
-    }
-    .rm-tabs {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
-    }
-    .rm-tabs::-webkit-scrollbar { display: none; }
-    .rm-tab {
-      flex-shrink: 0; padding: 9px 14px; border-radius: 10px; background: #1e293b;
-      color: #94a3b8; font-weight: 700; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.08);
-      cursor: pointer;
-    }
-    .rm-tab.active {
-      background: #f59e0b; color: #000; border-color: #fff;
-    }
-    .remote-card {
-      background: #1e293b; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
-    }
+    .remote-status-badge { font-size: 0.78rem; font-weight: 700; padding: 5px 10px; border-radius: 20px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .remote-status-badge.connected { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .remote-card { background: #1e293b; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .remote-card h4 { font-size: 0.9rem; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px; }
-    .mode-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-    }
-    .rm-btn {
-      background: #0f172a; border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0;
-      padding: 12px 10px; border-radius: 10px; font-weight: 600; font-size: 0.86rem;
-      cursor: pointer; text-align: center; transition: all 0.15s ease;
-    }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .rm-btn { background: #0f172a; border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; padding: 12px 10px; border-radius: 10px; font-weight: 600; font-size: 0.86rem; cursor: pointer; text-align: center; transition: all 0.15s ease; }
     .rm-btn:active { transform: scale(0.96); background: #f59e0b; color: #000; }
     .rm-btn.active-mode { background: #f59e0b; color: #000; border-color: #fff; font-weight: 800; }
     .rm-field { display: flex; flex-direction: column; gap: 6px; }
     .rm-field label { font-size: 0.82rem; color: #94a3b8; font-weight: 600; }
-    .rm-field input[type="text"], .rm-field input[type="number"], .rm-field textarea, .rm-field select {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.2); background: #0f172a;
-      color: #fff; font-size: 0.95rem; outline: none;
-    }
-    .rm-field input:focus, .rm-field textarea:focus, .rm-field select:focus { border-color: #f59e0b; }
-    .rm-city-list {
-      max-height: 150px; overflow-y: auto; background: #0f172a; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.15); display: none;
-    }
-    .rm-city-item {
-      padding: 9px 12px; font-size: 0.86rem; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer;
-    }
-    .rm-city-item:active { background: #f59e0b; color: #000; }
-    .rm-upload-box {
-      border: 2px dashed rgba(245, 158, 11, 0.45);
-      background: rgba(15, 23, 42, 0.7);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .rm-gallery-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .rm-gallery-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #0f172a;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .rm-gallery-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      overflow: hidden;
-    }
-    .rm-gallery-thumb {
-      width: 44px;
-      height: 32px;
-      border-radius: 6px;
-      object-fit: cover;
-      background: #1e293b;
-      flex-shrink: 0;
-    }
-    .rm-gallery-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .rm-mini-btn {
-      padding: 6px 9px;
-      border-radius: 7px;
-      border: none;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
+    .rm-field select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: #0f172a; color: #fff; font-size: 0.95rem; outline: none;
     }
   </style>
 </head>
 <body>
 
-  <!-- Audio Player Shalawat Tarhim (Diputar 1x penuh tanpa loop hingga masuk Azan) -->
   <audio id="tarhim-audio" preload="auto"></audio>
-
-  <!-- Toast Notifikasi TV -->
   <div class="tv-toast" id="tv-toast">📱 Terhubung dengan Remote HP</div>
 
   <!-- Switch Mode Display -->
@@ -803,6 +877,7 @@
   <input type="radio" id="mode-fullscreen" name="display-mode" class="display-mode-input mode-switch">
   <input type="radio" id="mode-sidebar" name="display-mode" class="display-mode-input mode-switch">
   <input type="radio" id="mode-corner" name="display-mode" class="display-mode-input mode-switch">
+  <input type="radio" id="mode-azan-tv" name="display-mode" class="display-mode-input mode-switch">
 
   <!-- SLIDE MENU PENGATURAN BERGAYA TV -->
   <div class="settings-modal-overlay" id="settings-modal-overlay">
@@ -869,19 +944,16 @@
               <input type="number" id="input-iqomah-timer" min="1" max="30" placeholder="10">
             </div>
 
-            <!-- SETTING TARHIM OTOMATIS (1X PENUH HINGGA AZAN, TANPA DURASI MANUAL) -->
             <div class="tv-setting-row" data-menu="tarhim">
               <span class="row-label">Shalawat Tarhim Sebelum Azan</span>
               <span class="row-value" id="val-tarhim">Aktif (1x Penuh Hingga Azan)</span>
             </div>
             <div class="tv-edit-panel" id="panel-tarhim">
-              <label style="font-size:0.82rem; color:#94a3b8;">Status Tarhim Otomatis (Diputar 1x penuh & selesai tepat saat Azan)</label>
+              <label style="font-size:0.82rem; color:#94a3b8;">Status Tarhim Otomatis</label>
               <select id="input-tarhim-enabled">
                 <option value="true">Aktif (Otomatis 1x Penuh Sebelum Azan)</option>
                 <option value="false">Non-Aktif</option>
               </select>
-
-              <label style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">Pilih Sholat yang Dinyalakan Tarhim:</label>
               <div class="tarhim-prayer-checks">
                 <label class="tarhim-chk-label"><input type="checkbox" id="chk-tarhim-subuh" checked> Subuh</label>
                 <label class="tarhim-chk-label"><input type="checkbox" id="chk-tarhim-dzuhur" checked> Dzuhur</label>
@@ -889,21 +961,19 @@
                 <label class="tarhim-chk-label"><input type="checkbox" id="chk-tarhim-maghrib" checked> Maghrib</label>
                 <label class="tarhim-chk-label"><input type="checkbox" id="chk-tarhim-isya" checked> Isya'</label>
               </div>
-
-              <label style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">URL Audio MP3 Tarhim</label>
               <input type="text" id="input-tarhim-url" placeholder="https://.../tarhim.mp3">
               <div id="tarhim-duration-info" style="font-size:0.8rem; color:#fbbf24;">Durasi Audio: Mendeteksi...</div>
-              <button type="button" class="btn-action" id="btn-test-tarhim" style="margin-top:4px;">▶ Uji Coba / Stop Audio Tarhim</button>
+              <button type="button" class="btn-action" id="btn-test-tarhim">▶ Uji Coba / Stop Audio Tarhim</button>
             </div>
           </div>
 
           <div class="cat-content" data-cat-content="media" style="display:none;">
             <div class="tv-setting-row" data-menu="mainbanner">
-              <span class="row-label">URL / Gambar Utama</span>
+              <span class="row-label">URL / Gambar Utama (Mode Utama & Baru)</span>
               <span class="row-value" id="val-mainbanner">Default Islami</span>
             </div>
             <div class="tv-edit-panel" id="panel-mainbanner">
-              <input type="text" id="input-main-banner" placeholder="URL Gambar atau local://... / Kosongkan untuk Default">
+              <input type="text" id="input-main-banner" placeholder="URL Gambar atau local://...">
             </div>
 
             <div class="tv-setting-row" data-menu="slideshow">
@@ -911,7 +981,7 @@
               <span class="row-value" id="val-slideshow">Default Islami</span>
             </div>
             <div class="tv-edit-panel" id="panel-slideshow">
-              <textarea id="input-slideshow-urls" rows="3" placeholder="Masukkan URL gambar / local://... / YouTube / Google Drive, pisahkan dengan baris baru (Enter)"></textarea>
+              <textarea id="input-slideshow-urls" rows="3"></textarea>
             </div>
 
             <div class="tv-setting-row" data-menu="slidetimer">
@@ -954,6 +1024,21 @@
               </select>
             </div>
 
+            <div class="tv-setting-row" data-menu="azanoverlay">
+              <span class="row-label">Warna Overlay Mode Baru</span>
+              <span class="row-value" id="val-azanoverlay">Emerald</span>
+            </div>
+            <div class="tv-edit-panel" id="panel-azanoverlay">
+              <select id="input-azan-overlay-color">
+                <option value="emerald">Emerald (Default)</option>
+                <option value="amber">Amber Gold</option>
+                <option value="ocean">Ocean Blue</option>
+                <option value="crimson">Crimson Red</option>
+                <option value="purple">Royal Purple</option>
+                <option value="slate">Slate Dark</option>
+              </select>
+            </div>
+
             <div class="tv-setting-row" data-menu="slidetransition">
               <span class="row-label">Transisi Slide Gambar</span>
               <span class="row-value" id="val-slidetransition">Fade</span>
@@ -993,53 +1078,18 @@
               <span class="row-value" id="val-fontsizes">Atur Font</span>
             </div>
             <div class="tv-edit-panel" id="panel-fontsizes" style="display:none; flex-direction:column; gap:10px;">
-              <div class="tv-setting-row sub-font-row" data-font="font-clock">
-                <span class="row-label" style="font-size:0.85rem;">Ukuran Jam (rem)</span>
-                <span class="row-value" id="val-sub-clock">3.2</span>
-              </div>
-              <div class="tv-edit-panel" id="panel-sub-font-clock">
-                <input type="number" id="input-font-clock" step="0.1" min="1" max="10" value="3.2">
-              </div>
-
-              <div class="tv-setting-row sub-font-row" data-font="font-masjid">
-                <span class="row-label" style="font-size:0.85rem;">Nama Masjid (rem)</span>
-                <span class="row-value" id="val-sub-masjid">1.5</span>
-              </div>
-              <div class="tv-edit-panel" id="panel-sub-font-masjid">
-                <input type="number" id="input-font-masjid" step="0.1" min="0.8" max="5" value="1.5">
-              </div>
-
-              <div class="tv-setting-row sub-font-row" data-font="font-alamat">
-                <span class="row-label" style="font-size:0.85rem;">Alamat Masjid (rem)</span>
-                <span class="row-value" id="val-sub-alamat">0.95</span>
-              </div>
-              <div class="tv-edit-panel" id="panel-sub-font-alamat">
-                <input type="number" id="input-font-alamat" step="0.1" min="0.5" max="3" value="0.95">
-              </div>
-
-              <div class="tv-setting-row sub-font-row" data-font="font-date">
-                <span class="row-label" style="font-size:0.85rem;">Tanggal (rem)</span>
-                <span class="row-value" id="val-sub-date">1.35</span>
-              </div>
-              <div class="tv-edit-panel" id="panel-sub-font-date">
-                <input type="number" id="input-font-date" step="0.1" min="0.5" max="3" value="1.35">
-              </div>
-
-              <div class="tv-setting-row sub-font-row" data-font="font-prayer">
-                <span class="row-label" style="font-size:0.85rem;">Jadwal Shalat (rem)</span>
-                <span class="row-value" id="val-sub-prayer">1.7</span>
-              </div>
-              <div class="tv-edit-panel" id="panel-sub-font-prayer">
-                <input type="number" id="input-font-prayer" step="0.1" min="0.8" max="4" value="1.7">
-              </div>
-
-              <div class="tv-setting-row sub-font-row" data-font="font-running">
-                <span class="row-label" style="font-size:0.85rem;">Running Text (rem)</span>
-                <span class="row-value" id="val-sub-running">1.15</span>
-              </div>
-              <div class="tv-edit-panel" id="panel-sub-font-running">
-                <input type="number" id="input-font-running" step="0.1" min="0.5" max="3" value="1.15">
-              </div>
+              <div class="tv-setting-row sub-font-row" data-font="font-clock"><span class="row-label">Ukuran Jam (rem)</span><span class="row-value" id="val-sub-clock">3.2</span></div>
+              <div class="tv-edit-panel" id="panel-sub-font-clock"><input type="number" id="input-font-clock" step="0.1" min="1" max="10" value="3.2"></div>
+              <div class="tv-setting-row sub-font-row" data-font="font-masjid"><span class="row-label">Nama Masjid (rem)</span><span class="row-value" id="val-sub-masjid">1.5</span></div>
+              <div class="tv-edit-panel" id="panel-sub-font-masjid"><input type="number" id="input-font-masjid" step="0.1" min="0.8" max="5" value="1.5"></div>
+              <div class="tv-setting-row sub-font-row" data-font="font-alamat"><span class="row-label">Alamat Masjid (rem)</span><span class="row-value" id="val-sub-alamat">0.95</span></div>
+              <div class="tv-edit-panel" id="panel-sub-font-alamat"><input type="number" id="input-font-alamat" step="0.1" min="0.5" max="3" value="0.95"></div>
+              <div class="tv-setting-row sub-font-row" data-font="font-date"><span class="row-label">Tanggal (rem)</span><span class="row-value" id="val-sub-date">1.35</span></div>
+              <div class="tv-edit-panel" id="panel-sub-font-date"><input type="number" id="input-font-date" step="0.1" min="0.5" max="3" value="1.35"></div>
+              <div class="tv-setting-row sub-font-row" data-font="font-prayer"><span class="row-label">Jadwal Shalat (rem)</span><span class="row-value" id="val-sub-prayer">1.7</span></div>
+              <div class="tv-edit-panel" id="panel-sub-font-prayer"><input type="number" id="input-font-prayer" step="0.1" min="0.8" max="4" value="1.7"></div>
+              <div class="tv-setting-row sub-font-row" data-font="font-running"><span class="row-label">Running Text (rem)</span><span class="row-value" id="val-sub-running">1.15</span></div>
+              <div class="tv-edit-panel" id="panel-sub-font-running"><input type="number" id="input-font-running" step="0.1" min="0.5" max="3" value="1.15"></div>
             </div>
           </div>
 
@@ -1053,8 +1103,7 @@
                 <div class="qr-canvas-wrap" id="tv-qr-code"></div>
                 <div class="qr-info-text">
                   <strong>Kontrol TV & Upload Gambar dari HP:</strong><br>
-                  1. Scan QR Code di samping menggunakan kamera HP.<br>
-                  2. Atau buka link aplikasi ini lalu tambahkan <code style="color:#fbbf24;" id="tv-remote-hash">#remote=...</code><br>
+                  <code style="color:#fbbf24;" id="tv-remote-hash">#remote=...</code><br>
                   <span class="tv-code-badge" id="tv-peer-id-display">MEMUAT KODE...</span>
                 </div>
               </div>
@@ -1067,21 +1116,7 @@
             <div class="tv-edit-panel" id="panel-fullscreen">
               <button class="btn-action" id="btn-toggle-fs-modal">Beralih Fullscreen</button>
             </div>
-
-            <!-- MENU ABOUT -->
-            <div class="tv-setting-row" data-menu="about">
-              <span class="row-label">About Aplikasi</span>
-              <span class="row-value" id="val-about">Info & Pembuat</span>
-            </div>
-            <div class="tv-edit-panel" id="panel-about">
-              <div style="font-size: 0.9rem; line-height: 1.5; color: #cbd5e1; padding: 4px 0;">
-                <strong style="color: var(--accent-color);">Display Jadwal Sholat Digital v1.3</strong><br>
-                Fitur Utama: Jadwal sholat akurat Kemenag, audio Shalawat Tarhim otomatis 1x penuh sebelum azan, hitung mundur azan & iqomah, multiple mode display (Banner, Video Stream YouTube, Fullscreen, Sidebar, Corner), kustomisasi tema warna, upload gambar HP ke penyimpanan TV & <strong>Realtime Remote Control HP</strong>.<br><br>
-                <strong>Dibuat oleh: Arif Riyanto</strong>
-              </div>
-            </div>
           </div>
-
         </div>
       </div>
     </div>
@@ -1090,12 +1125,11 @@
   <!-- DISPLAY CONTAINER -->
   <div class="display-container trans-fade" id="display-container">
 
-    <!-- Indikator Shalawat Tarhim Aktif -->
     <div class="tarhim-badge" id="tarhim-badge">
       <span class="tarhim-dot"></span>
       <span id="tarhim-badge-text">Shalawat Tarhim...</span>
     </div>
-    
+
     <div class="controls-group" id="controls-group">
       <button class="btn-control" id="btn-fullscreen" title="Layar Penuh">
         <svg id="icon-fs-enter" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -1105,9 +1139,7 @@
     </div>
 
     <header>
-      <div class="header-left">
-        <div class="digital-clock" id="clock">00<span class="colon">:</span>00</div>
-      </div>
+      <div class="header-left"><div class="digital-clock" id="clock">00<span class="colon">:</span>00</div></div>
       <div class="header-divider"></div>
       <div class="header-center">
         <div class="masjid-title" id="display-masjid">Masjid Al Jihad</div>
@@ -1126,7 +1158,81 @@
       <section class="center-banner">
         <div class="banner-inner">
           <img src="https://images.unsplash.com/photo-1564769625615-f50b0ef093a5?q=80&w=1600&auto=format&fit=crop" alt="Latar Display" class="bg-image active-slide" id="bg-image" />
-          
+
+          <!-- Overlay Gradasi Warna (Mode Baru) -->
+          <div class="azan-tv-gradient-layer" id="azan-tv-gradient-layer"></div>
+
+          <!-- Layout Mode Baru -->
+          <div class="azan-tv-layout" id="azan-tv-layout">
+            <div class="azan-tv-top">
+              <div class="azan-tv-mosque-box">
+                <div>
+                  <div class="azan-tv-mosque-name" id="azan-tv-masjid">Masjid Al Jihad</div>
+                  <div class="azan-tv-mosque-addr" id="azan-tv-alamat">Jl. Hibah Ibrahim RT 19, Kota Jambi</div>
+                </div>
+                <svg viewBox="0 0 24 24"><path d="M12 2l2 2.5V6h3l2 3v12H5V9l2-3h3V4.5L12 2zm-1 12v5h2v-5h-2z"/></svg>
+              </div>
+            </div>
+
+            <div class="azan-tv-bottom-stack">
+              <div class="azan-tv-clock-block">
+                <div class="azan-tv-clock" id="azan-tv-clock">00:00:00</div>
+                <div class="azan-tv-gregorian" id="azan-tv-gregorian">--</div>
+                <div class="azan-tv-hijri" id="azan-tv-hijri">-- ---------- ---- H</div>
+              </div>
+
+              <div class="azan-tv-cards-row">
+                <div class="azan-tv-schedule-card">
+                  <div class="azan-tv-schedule-header">
+                    <span>🗓</span>
+                    <span>Jadwal Shalat Hari Ini</span>
+                  </div>
+                  <div class="azan-tv-schedule-grid">
+                    <div class="azan-tv-slot" id="azan-slot-subuh">
+                      <div class="azan-tv-slot-name">Subuh</div>
+                      <div class="azan-tv-slot-time" id="azan-time-subuh">--:--</div>
+                    </div>
+                    <div class="azan-tv-slot" id="azan-slot-dzuhur">
+                      <div class="azan-tv-slot-name">Dzuhur</div>
+                      <div class="azan-tv-slot-time" id="azan-time-dzuhur">--:--</div>
+                    </div>
+                    <div class="azan-tv-slot" id="azan-slot-ashar">
+                      <div class="azan-tv-slot-name">Ashar</div>
+                      <div class="azan-tv-slot-time" id="azan-time-ashar">--:--</div>
+                    </div>
+                    <div class="azan-tv-slot" id="azan-slot-maghrib">
+                      <div class="azan-tv-slot-name">Maghrib</div>
+                      <div class="azan-tv-slot-time" id="azan-time-maghrib">--:--</div>
+                    </div>
+                    <div class="azan-tv-slot" id="azan-slot-isya">
+                      <div class="azan-tv-slot-name">Isya</div>
+                      <div class="azan-tv-slot-time" id="azan-time-isya">--:--</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="azan-tv-countdown-card">
+                  <div class="azan-tv-cd-top">
+                    <div class="azan-tv-cd-icon">🔊</div>
+                    <div class="azan-tv-cd-label" id="azan-tv-cd-label">Menuju Shalat<br>Berikutnya</div>
+                  </div>
+                  <div class="azan-tv-cd-timer" id="azan-tv-cd-timer">00:00:00</div>
+                  <div class="azan-tv-cd-sub" id="azan-tv-cd-sub">Iqomah: --:--</div>
+                </div>
+              </div>
+
+              <div class="azan-tv-footer">
+                <div class="azan-tv-footer-tag">
+                  <span>ⓘ</span>
+                  <span>Info Masjid</span>
+                </div>
+                <div class="azan-tv-footer-marquee-wrap">
+                  <div class="azan-tv-footer-marquee" id="azan-tv-running-text">Kajian Rutin: Setiap Jumat, setelah Shalat Maghrib</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="video-container" id="video-container">
             <iframe id="youtube-iframe" src="" allow="autoplay; fullscreen"></iframe>
           </div>
@@ -1184,64 +1290,20 @@
       </section>
     </div>
 
-    <!-- BAR JADWAL SHOLAT -->
     <div class="prayer-bar-wrapper" id="prayer-bar-wrapper">
       <footer class="prayer-bar" id="prayer-bar">
-        <div class="prayer-item" id="card-imsak">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Imsak</div>
-            <div class="prayer-time" id="time-imsak">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
-        <div class="prayer-item" id="card-subuh">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Subuh</div>
-            <div class="prayer-time" id="time-subuh">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
-        <div class="prayer-item" id="card-terbit">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Syuruq</div>
-            <div class="prayer-time" id="time-terbit">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
-        <div class="prayer-item" id="card-dzuhur">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Dzuhur</div>
-            <div class="prayer-time" id="time-dzuhur">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
-        <div class="prayer-item" id="card-ashar">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Ashar</div>
-            <div class="prayer-time" id="time-ashar">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
-        <div class="prayer-item" id="card-maghrib">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Maghrib</div>
-            <div class="prayer-time" id="time-maghrib">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
-        <div class="prayer-item" id="card-isya">
-          <div class="sidebar-item-top">
-            <div class="prayer-name">Isya'</div>
-            <div class="prayer-time" id="time-isya">--:--</div>
-          </div>
-          <div class="sidebar-item-bottom"></div>
-        </div>
+        <div class="prayer-item" id="card-imsak"><div class="sidebar-item-top"><div class="prayer-name">Imsak</div><div class="prayer-time" id="time-imsak">--:--</div></div><div class="sidebar-item-bottom"></div></div>
+        <div class="prayer-item" id="card-subuh"><div class="sidebar-item-top"><div class="prayer-name">Subuh</div><div class="prayer-time" id="time-subuh">--:--</div></div><div class="sidebar-item-bottom"></div></div>
+        <div class="prayer-item" id="card-terbit"><div class="sidebar-item-top"><div class="prayer-name">Syuruq</div><div class="prayer-time" id="time-terbit">--:--</div></div><div class="sidebar-item-bottom"></div></div>
+        <div class="prayer-item" id="card-dzuhur"><div class="sidebar-item-top"><div class="prayer-name">Dzuhur</div><div class="prayer-time" id="time-dzuhur">--:--</div></div><div class="sidebar-item-bottom"></div></div>
+        <div class="prayer-item" id="card-ashar"><div class="sidebar-item-top"><div class="prayer-name">Ashar</div><div class="prayer-time" id="time-ashar">--:--</div></div><div class="sidebar-item-bottom"></div></div>
+        <div class="prayer-item" id="card-maghrib"><div class="sidebar-item-top"><div class="prayer-name">Maghrib</div><div class="prayer-time" id="time-maghrib">--:--</div></div><div class="sidebar-item-bottom"></div></div>
+        <div class="prayer-item" id="card-isya"><div class="sidebar-item-top"><div class="prayer-name">Isya'</div><div class="prayer-time" id="time-isya">--:--</div></div><div class="sidebar-item-bottom"></div></div>
       </footer>
     </div>
 
-    <!-- RUNNING TEXT -->
     <div class="running-text-bar" id="running-bar">
-      <div class="marquee-content" id="display-running-text">Selamat Datang di Masjid Al Jihad - Jambi</div>
+      <div class="marquee-content" id="display-running-text">Kajian Rutin: Setiap Jumat, setelah Shalat Maghrib</div>
     </div>
   </div>
 
@@ -1249,7 +1311,7 @@
     let currentSchedule = null;
     let lastFetchedDate = null;
     let allCities = [];
-    const modes = ['mode-main', 'mode-video', 'mode-fullscreen', 'mode-sidebar', 'mode-corner'];
+    const modes = ['mode-main', 'mode-video', 'mode-fullscreen', 'mode-sidebar', 'mode-corner', 'mode-azan-tv'];
     let currentModeIdx = 0;
 
     let slideShowTimer = null;
@@ -1262,33 +1324,25 @@
     let hideControlsTimer = null;
     const controlsGroup = document.getElementById('controls-group');
 
-    /* =======================================================
-       LOGIKA AUDIO SHALAWAT TARHIM (1X PENUH HINGGA WAKTU AZAN)
-       ======================================================= */
     const tarhimAudio = document.getElementById('tarhim-audio');
     const tarhimBadge = document.getElementById('tarhim-badge');
     const tarhimBadgeText = document.getElementById('tarhim-badge-text');
-    let activeTarhimKey = null; // contoh: "2026-11-20-maghrib"
+    let activeTarhimKey = null;
     let isManualTarhimTest = false;
-    let tarhimDurationSec = 240; // Fallback 4 menit sampai metadata MP3 terbaca
+    let tarhimDurationSec = 240;
 
     function convertDirectAudioUrl(url) {
       if (!url) return DEFAULT_TARHIM_URL;
       if (url.includes('drive.google.com')) {
         const matches = url.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-        if (matches && matches[1]) {
-          return `https://docs.google.com/uc?export=download&id=${matches[1]}`;
-        }
+        if (matches && matches[1]) return `https://docs.google.com/uc?export=download&id=${matches[1]}`;
       }
       return url;
     }
 
     function syncTarhimAudioSource(url) {
       const audioSrc = convertDirectAudioUrl(url || DEFAULT_TARHIM_URL);
-      if (tarhimAudio.src !== audioSrc) {
-        tarhimAudio.src = audioSrc;
-        tarhimAudio.load();
-      }
+      if (tarhimAudio.src !== audioSrc) { tarhimAudio.src = audioSrc; tarhimAudio.load(); }
     }
 
     tarhimAudio.addEventListener('loadedmetadata', () => {
@@ -1297,14 +1351,11 @@
         const mins = Math.floor(tarhimDurationSec / 60);
         const secs = tarhimDurationSec % 60;
         const infoEl = document.getElementById('tarhim-duration-info');
-        if (infoEl) {
-          infoEl.textContent = `Durasi Audio Terdeteksi: ${mins} Menit ${secs} Detik (Otomatis mulai sebelum Azan)`;
-        }
+        if (infoEl) infoEl.textContent = `Durasi Audio Terdeteksi: ${mins} Menit ${secs} Detik`;
       }
     });
 
     tarhimAudio.addEventListener('ended', () => {
-      // Berjalan sekali saja dari awal sampai akhir, langsung berhenti saat selesai
       tarhimBadge.classList.remove('playing');
       isManualTarhimTest = false;
       broadcastSettingsToRemote();
@@ -1313,22 +1364,13 @@
     function playTarhim(prayerLabel = '', offsetSec = 0) {
       const settings = getStoredSettings();
       syncTarhimAudioSource(settings.tarhimUrl || DEFAULT_TARHIM_URL);
-      tarhimAudio.loop = false; // Hanya berjalan sekali dari awal sampai akhir
-
-      if (offsetSec > 0 && (!tarhimAudio.duration || offsetSec < tarhimAudio.duration)) {
-        try { tarhimAudio.currentTime = offsetSec; } catch (e) {}
-      } else {
-        try { tarhimAudio.currentTime = 0; } catch (e) {}
-      }
-
+      tarhimAudio.loop = false;
+      tarhimAudio.currentTime = (offsetSec > 0 && (!tarhimAudio.duration || offsetSec < tarhimAudio.duration)) ? offsetSec : 0;
       tarhimAudio.play().then(() => {
         tarhimBadge.classList.add('playing');
         tarhimBadgeText.textContent = prayerLabel ? `Shalawat Tarhim Menjelang ${prayerLabel}` : 'Uji Coba Shalawat Tarhim';
         broadcastSettingsToRemote();
-      }).catch(err => {
-        console.warn('Autoplay audio diblokir browser (klik layar TV sekali untuk mengizinkan audio):', err);
-        showTvToast('⚠ Klik layar TV sekali agar audio Tarhim diizinkan browser');
-      });
+      }).catch(() => {});
     }
 
     function stopTarhim() {
@@ -1342,21 +1384,8 @@
     }
 
     document.getElementById('btn-test-tarhim').addEventListener('click', () => {
-      if (!tarhimAudio.paused) {
-        stopTarhim();
-      } else {
-        isManualTarhimTest = true;
-        playTarhim('');
-      }
-    });
-
-    // Membuka kunci autoplay browser pada interaksi klik/tombol pertama di TV
-    ['click', 'keydown'].forEach(evt => {
-      window.addEventListener(evt, () => {
-        if (tarhimAudio && tarhimAudio.paused && !tarhimAudio.dataset.unlocked) {
-          tarhimAudio.dataset.unlocked = 'true';
-        }
-      }, { once: true });
+      if (!tarhimAudio.paused) stopTarhim();
+      else { isManualTarhimTest = true; playTarhim(''); }
     });
 
     function showTvToast(msg) {
@@ -1372,9 +1401,7 @@
         controlsGroup.classList.remove('hidden-controls');
         clearTimeout(hideControlsTimer);
         hideControlsTimer = setTimeout(() => {
-          if (!modalOverlay.classList.contains('open')) {
-            controlsGroup.classList.add('hidden-controls');
-          }
+          if (!modalOverlay.classList.contains('open')) controlsGroup.classList.add('hidden-controls');
         }, 3500);
       }
     }
@@ -1396,6 +1423,57 @@
       purple: { accent: '#8b5cf6', hover: '#7c3aed', glow: 'rgba(139, 92, 246, 0.4)' }
     };
 
+    const AZAN_OVERLAY_PALETTES = {
+      emerald: {
+        side: 'rgba(5, 92, 54, 0.94)',
+        mid: 'rgba(12, 118, 68, 0.78)',
+        dark: 'rgba(3, 66, 38, 0.98)',
+        accent: '#0d7a49',
+        cardDark: '#065331',
+        border: 'rgba(187, 247, 208, 0.85)'
+      },
+      amber: {
+        side: 'rgba(120, 53, 15, 0.94)',
+        mid: 'rgba(180, 83, 9, 0.76)',
+        dark: 'rgba(69, 26, 3, 0.98)',
+        accent: '#d97706',
+        cardDark: '#92400e',
+        border: 'rgba(254, 243, 199, 0.88)'
+      },
+      ocean: {
+        side: 'rgba(12, 74, 110, 0.94)',
+        mid: 'rgba(3, 105, 161, 0.76)',
+        dark: 'rgba(8, 47, 73, 0.98)',
+        accent: '#0284c7',
+        cardDark: '#075985',
+        border: 'rgba(186, 230, 253, 0.88)'
+      },
+      crimson: {
+        side: 'rgba(136, 19, 55, 0.94)',
+        mid: 'rgba(190, 18, 60, 0.75)',
+        dark: 'rgba(76, 5, 25, 0.98)',
+        accent: '#e11d48',
+        cardDark: '#9f1239',
+        border: 'rgba(254, 205, 211, 0.88)'
+      },
+      purple: {
+        side: 'rgba(76, 29, 149, 0.94)',
+        mid: 'rgba(109, 40, 217, 0.76)',
+        dark: 'rgba(46, 16, 101, 0.98)',
+        accent: '#7c3aed',
+        cardDark: '#5b21b6',
+        border: 'rgba(221, 214, 254, 0.88)'
+      },
+      slate: {
+        side: 'rgba(15, 23, 42, 0.95)',
+        mid: 'rgba(30, 41, 59, 0.78)',
+        dark: 'rgba(2, 6, 23, 0.99)',
+        accent: '#334155',
+        cardDark: '#0f172a',
+        border: 'rgba(203, 213, 225, 0.85)'
+      }
+    };
+
     function applyTheme(themeKey) {
       const theme = THEMES[themeKey] || THEMES.amber;
       document.documentElement.style.setProperty('--accent-color', theme.accent);
@@ -1403,6 +1481,17 @@
       document.documentElement.style.setProperty('--accent-glow', theme.glow);
       const metaTheme = document.getElementById('theme-color-meta');
       if (metaTheme) metaTheme.content = theme.accent;
+    }
+
+    function applyAzanOverlayColor(colorKey) {
+      const pal = AZAN_OVERLAY_PALETTES[colorKey] || AZAN_OVERLAY_PALETTES.emerald;
+      const root = document.documentElement.style;
+      root.setProperty('--azan-overlay-side', pal.side);
+      root.setProperty('--azan-overlay-mid', pal.mid);
+      root.setProperty('--azan-overlay-dark', pal.dark);
+      root.setProperty('--azan-card-accent', pal.accent);
+      root.setProperty('--azan-card-dark', pal.cardDark);
+      root.setProperty('--azan-card-border', pal.border);
     }
 
     const modalOverlay = document.getElementById('settings-modal-overlay');
@@ -1415,24 +1504,13 @@
     const mainActionButtons = [toggleBtn, btnFullscreen];
 
     function updateMainFocusState() {
-      mainActionButtons.forEach((btn, idx) => {
-        if (isMainScreenFocused && idx === mainFocusIdx) {
-          btn.classList.add('remote-focused');
-        } else {
-          btn.classList.remove('remote-focused');
-        }
-      });
+      mainActionButtons.forEach((btn, idx) => btn.classList.toggle('remote-focused', isMainScreenFocused && idx === mainFocusIdx));
     }
 
     toggleBtn.addEventListener('click', () => openSettingsModal());
 
-    let navState = 'category';
-    let selectedCatIdx = 0;
-    let selectedItemIdx = 0;
-    let selectedSubItemIdx = 0;
-    let activeEditingRow = null;
-    let activeSubEditingRow = null;
-
+    let navState = 'category', selectedCatIdx = 0, selectedItemIdx = 0, selectedSubItemIdx = 0;
+    let activeEditingRow = null, activeSubEditingRow = null;
     const categoryElements = Array.from(document.querySelectorAll('.cat-item'));
 
     function openSettingsModal() {
@@ -1440,26 +1518,16 @@
       modalOverlay.classList.add('open');
       if (controlsGroup) controlsGroup.classList.remove('hidden-controls');
       clearTimeout(hideControlsTimer);
-      navState = 'category';
-      selectedCatIdx = 0;
-      selectedItemIdx = 0;
-      selectedSubItemIdx = 0;
+      navState = 'category'; selectedCatIdx = 0; selectedItemIdx = 0; selectedSubItemIdx = 0;
       updateTvMenuFocus();
     }
 
     function closeSettingsModal() {
       modalOverlay.classList.remove('open');
-      if (activeEditingRow) {
-        activeEditingRow.classList.remove('editing');
-        activeEditingRow = null;
-      }
-      if (activeSubEditingRow) {
-        activeSubEditingRow.classList.remove('editing');
-        activeSubEditingRow = null;
-      }
+      if (activeEditingRow) { activeEditingRow.classList.remove('editing'); activeEditingRow = null; }
+      if (activeSubEditingRow) { activeSubEditingRow.classList.remove('editing'); activeSubEditingRow = null; }
       const fontPanel = document.getElementById('panel-fontsizes');
       if (fontPanel) fontPanel.style.display = 'none';
-
       closeCitySuggestions();
       isMainScreenFocused = true;
       updateMainFocusState();
@@ -1468,130 +1536,44 @@
 
     function getActiveCategoryRows() {
       const activeCat = categoryElements[selectedCatIdx].dataset.cat;
-      const contentContainer = document.querySelector(`.cat-content[data-cat-content="${activeCat}"]`);
-      return Array.from(contentContainer.querySelectorAll(':scope > .tv-setting-row'));
+      return Array.from(document.querySelector(`.cat-content[data-cat-content="${activeCat}"]`).querySelectorAll(':scope > .tv-setting-row'));
     }
 
     function getActiveSubFontRows() {
-      const fontPanel = document.getElementById('panel-fontsizes');
-      return Array.from(fontPanel.querySelectorAll('.sub-font-row'));
+      return Array.from(document.getElementById('panel-fontsizes').querySelectorAll('.sub-font-row'));
     }
 
     function updateTvMenuFocus() {
       categoryElements.forEach((cat, idx) => {
-        if (idx === selectedCatIdx) {
-          cat.classList.add('active');
-          if (navState === 'category') cat.classList.add('focused');
-          else cat.classList.remove('focused');
-        } else {
-          cat.classList.remove('active', 'focused');
-        }
+        cat.classList.toggle('active', idx === selectedCatIdx);
+        cat.classList.toggle('focused', navState === 'category' && idx === selectedCatIdx);
       });
-
       const activeCatKey = categoryElements[selectedCatIdx].dataset.cat;
       document.querySelectorAll('.cat-content').forEach(content => {
-        if (content.dataset.catContent === activeCatKey) {
-          content.style.display = 'block';
-        } else {
-          content.style.display = 'none';
-        }
+        content.style.display = content.dataset.catContent === activeCatKey ? 'block' : 'none';
       });
-
-      const currentRows = getActiveCategoryRows();
-      currentRows.forEach((row, idx) => {
-        if ((navState === 'items' || navState === 'sub-items') && idx === selectedItemIdx) {
-          row.classList.add('focused');
-          row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        } else {
-          row.classList.remove('focused');
-        }
-      });
-
-      const subRows = getActiveSubFontRows();
-      subRows.forEach((subRow, idx) => {
-        if (navState === 'sub-items' && idx === selectedSubItemIdx) {
-          subRow.classList.add('focused');
-          subRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        } else {
-          subRow.classList.remove('focused');
-        }
-      });
+      getActiveCategoryRows().forEach((row, idx) => row.classList.toggle('focused', (navState === 'items' || navState === 'sub-items') && idx === selectedItemIdx));
+      getActiveSubFontRows().forEach((subRow, idx) => subRow.classList.toggle('focused', navState === 'sub-items' && idx === selectedSubItemIdx));
     }
 
     categoryElements.forEach((cat, idx) => {
-      cat.addEventListener('click', () => {
-        selectedCatIdx = idx;
-        navState = 'items';
-        selectedItemIdx = 0;
-        updateTvMenuFocus();
-      });
+      cat.addEventListener('click', () => { selectedCatIdx = idx; navState = 'items'; selectedItemIdx = 0; updateTvMenuFocus(); });
     });
 
     function toggleMenuEdit(row) {
-      if (activeEditingRow && activeEditingRow !== row) {
-        activeEditingRow.classList.remove('editing');
-        closeCitySuggestions();
-      }
-
+      if (activeEditingRow && activeEditingRow !== row) { activeEditingRow.classList.remove('editing'); closeCitySuggestions(); }
       if (row.classList.contains('editing')) {
-        row.classList.remove('editing');
-        activeEditingRow = null;
-        navState = 'items';
-        closeCitySuggestions();
+        row.classList.remove('editing'); activeEditingRow = null; navState = 'items'; closeCitySuggestions();
       } else {
-        row.classList.add('editing');
-        activeEditingRow = row;
-        navState = 'editing';
-        const panel = document.getElementById(`panel-${row.dataset.menu}`);
-        if (panel) {
-          const input = panel.querySelector('input, select, textarea, button');
-          if (input) {
-            input.focus();
-            if (row.dataset.menu === 'kota') {
-              input.dispatchEvent(new Event('input'));
-            }
-          }
-        }
-      }
-    }
-
-    function toggleSubFontEdit(subRow) {
-      if (activeSubEditingRow && activeSubEditingRow !== subRow) {
-        activeSubEditingRow.classList.remove('editing');
-      }
-
-      if (subRow.classList.contains('editing')) {
-        subRow.classList.remove('editing');
-        activeSubEditingRow = null;
-        navState = 'sub-items';
-      } else {
-        subRow.classList.add('editing');
-        activeSubEditingRow = subRow;
-        navState = 'sub-editing';
-        const panel = document.getElementById(`panel-sub-${subRow.dataset.font}`);
-        if (panel) {
-          const input = panel.querySelector('input');
-          if (input) input.focus();
-        }
+        row.classList.add('editing'); activeEditingRow = row; navState = 'editing';
+        const input = document.getElementById(`panel-${row.dataset.menu}`)?.querySelector('input, select, textarea, button');
+        if (input) input.focus();
       }
     }
 
     function closeCitySuggestions() {
-      const suggestionsBox = document.getElementById('city-suggestions');
-      if (suggestionsBox) suggestionsBox.classList.remove('show');
-      citySuggestionIndex = -1;
-    }
-
-    let citySuggestionIndex = -1;
-    function updateCitySuggestionsFocus(items) {
-      items.forEach((it, idx) => {
-        if (idx === citySuggestionIndex) {
-          it.classList.add('focused');
-          it.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        } else {
-          it.classList.remove('focused');
-        }
-      });
+      const box = document.getElementById('city-suggestions');
+      if (box) box.classList.remove('show');
     }
 
     window.addEventListener('keydown', (e) => {
@@ -1600,247 +1582,67 @@
       const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
 
       if (modalOverlay.classList.contains('open')) {
-
         if (navState === 'editing' && activeEditingRow) {
-          if (e.key === 'ArrowLeft' || e.key === 'Escape' || e.key === 'Back' || e.key === 'GoBack') {
-            activeEditingRow.classList.remove('editing');
-            activeEditingRow = null;
-            navState = 'items';
-            closeCitySuggestions();
-            saveCurrentSettings();
-            updateTvMenuFocus();
-            return;
-          }
-
-          if (e.key === 'Enter' || e.key === 'Select') {
-            if (activeEditingRow.dataset.menu === 'kota') {
-              const suggestionsBox = document.getElementById('city-suggestions');
-              const suggestionItems = Array.from(suggestionsBox.querySelectorAll('.city-suggestion-item'));
-              if (suggestionsBox.classList.contains('show') && suggestionItems.length > 0) {
-                if (citySuggestionIndex >= 0 && citySuggestionIndex < suggestionItems.length) {
-                  suggestionItems[citySuggestionIndex].click();
-                  return;
-                } else if (suggestionItems.length === 1) {
-                  suggestionItems[0].click();
-                  return;
-                }
-              }
-            }
-            activeEditingRow.classList.remove('editing');
-            activeEditingRow = null;
-            navState = 'items';
-            closeCitySuggestions();
-            saveCurrentSettings();
-            updateTvMenuFocus();
-            return;
-          }
-
-          const currentPanel = document.getElementById(`panel-${activeEditingRow.dataset.menu}`);
-          const selectEl = currentPanel.querySelector('select');
-          const inputEl = currentPanel.querySelector('input[type="number"]');
-          const citySearchEl = currentPanel.querySelector('#input-search-kota');
-
-          if (selectEl && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-            e.preventDefault();
-            let optsLength = selectEl.options.length;
-            let curIdx = selectEl.selectedIndex;
-            if (e.key === 'ArrowUp') selectEl.selectedIndex = (curIdx - 1 + optsLength) % optsLength;
-            if (e.key === 'ArrowDown') selectEl.selectedIndex = (curIdx + 1) % optsLength;
-            selectEl.dispatchEvent(new Event('change'));
-            saveCurrentSettings();
-          } else if (inputEl && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-            e.preventDefault();
-            let step = parseFloat(inputEl.step) || 1;
-            let val = parseFloat(inputEl.value) || 0;
-            if (e.key === 'ArrowUp') inputEl.value = (val + step).toFixed(1);
-            if (e.key === 'ArrowDown' && val > step) inputEl.value = (val - step).toFixed(1);
-            inputEl.dispatchEvent(new Event('input'));
-            saveCurrentSettings();
-          } else if (citySearchEl && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-            e.preventDefault();
-            const suggestionsBox = document.getElementById('city-suggestions');
-            const suggestionItems = Array.from(suggestionsBox.querySelectorAll('.city-suggestion-item'));
-            if (suggestionsBox.classList.contains('show') && suggestionItems.length > 0) {
-              if (e.key === 'ArrowUp') {
-                citySuggestionIndex = (citySuggestionIndex - 1 + suggestionItems.length) % suggestionItems.length;
-              } else if (e.key === 'ArrowDown') {
-                citySuggestionIndex = (citySuggestionIndex + 1) % suggestionItems.length;
-              }
-              updateCitySuggestionsFocus(suggestionItems);
-            }
+          if (['ArrowLeft', 'Escape', 'Back', 'GoBack', 'Enter', 'Select'].includes(e.key)) {
+            activeEditingRow.classList.remove('editing'); activeEditingRow = null; navState = 'items';
+            closeCitySuggestions(); saveCurrentSettings(); updateTvMenuFocus();
           }
           return;
         }
-
-        if (navState === 'sub-editing' && activeSubEditingRow) {
-          if (e.key === 'ArrowLeft' || e.key === 'Escape' || e.key === 'Back' || e.key === 'GoBack' || e.key === 'Enter' || e.key === 'Select') {
-            activeSubEditingRow.classList.remove('editing');
-            activeSubEditingRow = null;
-            navState = 'sub-items';
-            saveCurrentSettings();
-            updateTvMenuFocus();
-            return;
-          }
-
-          const currentPanel = document.getElementById(`panel-sub-${activeSubEditingRow.dataset.font}`);
-          const inputEl = currentPanel.querySelector('input[type="number"]');
-
-          if (inputEl && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-            e.preventDefault();
-            let step = parseFloat(inputEl.step) || 0.1;
-            let val = parseFloat(inputEl.value) || 0;
-            if (e.key === 'ArrowUp') inputEl.value = (val + step).toFixed(1);
-            if (e.key === 'ArrowDown' && val > step) inputEl.value = (val - step).toFixed(1);
-            inputEl.dispatchEvent(new Event('input'));
-            saveCurrentSettings();
-          }
-          return;
-        }
-
-        if (e.key === 'ArrowUp') {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
           e.preventDefault();
-          if (navState === 'category') {
-            selectedCatIdx = (selectedCatIdx - 1 + categoryElements.length) % categoryElements.length;
-          } else if (navState === 'items') {
-            const rows = getActiveCategoryRows();
-            selectedItemIdx = (selectedItemIdx - 1 + rows.length) % rows.length;
-          } else if (navState === 'sub-items') {
-            const subRows = getActiveSubFontRows();
-            selectedSubItemIdx = (selectedSubItemIdx - 1 + subRows.length) % subRows.length;
-          }
+          const dir = e.key === 'ArrowUp' ? -1 : 1;
+          if (navState === 'category') selectedCatIdx = (selectedCatIdx + dir + categoryElements.length) % categoryElements.length;
+          else if (navState === 'items') { const rows = getActiveCategoryRows(); selectedItemIdx = (selectedItemIdx + dir + rows.length) % rows.length; }
           updateTvMenuFocus();
-          return;
-        }
-
-        if (e.key === 'ArrowDown') {
+        } else if (['ArrowRight', 'Enter', 'Select'].includes(e.key)) {
           e.preventDefault();
-          if (navState === 'category') {
-            selectedCatIdx = (selectedCatIdx + 1) % categoryElements.length;
-          } else if (navState === 'items') {
-            const rows = getActiveCategoryRows();
-            selectedItemIdx = (selectedItemIdx + 1) % rows.length;
-          } else if (navState === 'sub-items') {
-            const subRows = getActiveSubFontRows();
-            selectedSubItemIdx = (selectedSubItemIdx + 1) % subRows.length;
+          if (navState === 'category') { navState = 'items'; selectedItemIdx = 0; updateTvMenuFocus(); }
+          else if (navState === 'items') {
+            const targetRow = getActiveCategoryRows()[selectedItemIdx];
+            if (targetRow.dataset.menu === 'fullscreen') toggleFullscreen();
+            else toggleMenuEdit(targetRow);
           }
-          updateTvMenuFocus();
-          return;
-        }
-
-        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === 'Select') {
+        } else if (['ArrowLeft', 'Escape', 'Back', 'GoBack'].includes(e.key)) {
           e.preventDefault();
-          if (navState === 'category') {
-            navState = 'items';
-            selectedItemIdx = 0;
-            updateTvMenuFocus();
-          } else if (navState === 'items') {
-            const rows = getActiveCategoryRows();
-            const targetRow = rows[selectedItemIdx];
-            if (targetRow.dataset.menu === 'fullscreen') {
-              const panelBtn = document.getElementById('panel-fullscreen').querySelector('button');
-              if (panelBtn) panelBtn.click();
-            } else if (targetRow.dataset.menu === 'fontsizes') {
-              const fontPanel = document.getElementById('panel-fontsizes');
-              fontPanel.style.display = 'flex';
-              navState = 'sub-items';
-              selectedSubItemIdx = 0;
-              updateTvMenuFocus();
-            } else {
-              toggleMenuEdit(targetRow);
-            }
-          } else if (navState === 'sub-items') {
-            const subRows = getActiveSubFontRows();
-            const targetSubRow = subRows[selectedSubItemIdx];
-            toggleSubFontEdit(targetSubRow);
-          }
-          return;
+          if (navState === 'items') { navState = 'category'; updateTvMenuFocus(); }
+          else closeSettingsModal();
         }
-
-        if (e.key === 'ArrowLeft' || e.key === 'Escape' || e.key === 'Back' || e.key === 'GoBack') {
-          e.preventDefault();
-          if (navState === 'sub-items') {
-            const fontPanel = document.getElementById('panel-fontsizes');
-            fontPanel.style.display = 'none';
-            navState = 'items';
-            updateTvMenuFocus();
-          } else if (navState === 'items') {
-            navState = 'category';
-            updateTvMenuFocus();
-          } else if (navState === 'category') {
-            closeSettingsModal();
-          }
-          return;
-        }
-
         return;
       }
 
       if (!isTyping) {
-        if (e.key === 's' || e.key === 'S') {
-          openSettingsModal();
-          return;
-        }
-
-        if (e.key === 'Enter' || e.key === 'Select') {
-          if (mainFocusIdx === 0) {
-            openSettingsModal();
-          } else {
-            toggleFullscreen();
-          }
-          return;
-        }
-
-        if (isMainScreenFocused) {
-          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-            e.preventDefault();
-            mainFocusIdx = mainFocusIdx === 0 ? 1 : 0;
-            updateMainFocusState();
-          } else if (e.key === 'ArrowRight' || e.key === 'MediaFastForward') {
-            currentModeIdx = (currentModeIdx + 1) % modes.length;
-            document.getElementById(modes[currentModeIdx]).checked = true;
-            handleModeChange();
-            saveCurrentSettings();
-          } else if (e.key === 'ArrowLeft' || e.key === 'MediaRewind') {
-            currentModeIdx = (currentModeIdx - 1 + modes.length) % modes.length;
-            document.getElementById(modes[currentModeIdx]).checked = true;
-            handleModeChange();
-            saveCurrentSettings();
-          }
+        if (e.key === 's' || e.key === 'S') openSettingsModal();
+        else if (e.key === 'ArrowRight' || e.key === 'MediaFastForward') {
+          currentModeIdx = (currentModeIdx + 1) % modes.length;
+          document.getElementById(modes[currentModeIdx]).checked = true;
+          handleModeChange(); saveCurrentSettings();
+        } else if (e.key === 'ArrowLeft' || e.key === 'MediaRewind') {
+          currentModeIdx = (currentModeIdx - 1 + modes.length) % modes.length;
+          document.getElementById(modes[currentModeIdx]).checked = true;
+          handleModeChange(); saveCurrentSettings();
         }
       }
     });
 
     document.querySelectorAll('.tv-edit-panel input, .tv-edit-panel select, .tv-edit-panel textarea').forEach(elem => {
-      elem.addEventListener('change', () => {
-        saveCurrentSettings();
-        updateMenuValuesDisplay();
-      });
-      elem.addEventListener('input', () => {
-        saveCurrentSettings();
-        updateMenuValuesDisplay();
-      });
+      elem.addEventListener('change', () => { saveCurrentSettings(); updateMenuValuesDisplay(); });
+      elem.addEventListener('input', () => { saveCurrentSettings(); updateMenuValuesDisplay(); });
     });
 
     document.querySelectorAll('.display-mode-input').forEach((radio, idx) => {
       radio.addEventListener('change', () => {
-        if (radio.checked) {
-          currentModeIdx = idx;
-          handleModeChange();
-          saveCurrentSettings();
-        }
+        if (radio.checked) { currentModeIdx = idx; handleModeChange(); saveCurrentSettings(); }
       });
     });
 
     function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(err => console.error(err));
-      } else {
-        if (document.exitFullscreen) document.exitFullscreen();
-      }
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else if (document.exitFullscreen) document.exitFullscreen();
     }
 
     btnFullscreen.addEventListener('click', toggleFullscreen);
-    if(btnToggleFsModal) btnToggleFsModal.addEventListener('click', toggleFullscreen);
+    if (btnToggleFsModal) btnToggleFsModal.addEventListener('click', toggleFullscreen);
 
     document.addEventListener('fullscreenchange', () => {
       const isFS = !!document.fullscreenElement;
@@ -1853,9 +1655,7 @@
       if (!url) return '';
       if (url.includes('drive.google.com') || url.includes('docs.google.com')) {
         const matches = url.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-        if (matches && matches[1]) {
-          return `https://lh3.googleusercontent.com/d/${matches[1]}`;
-        }
+        if (matches && matches[1]) return `https://lh3.googleusercontent.com/d/${matches[1]}`;
       }
       return url;
     }
@@ -1864,37 +1664,21 @@
       if (!url) return '';
       let videoId = '';
       try {
-        if (url.includes('youtu.be/')) {
-          videoId = url.split('youtu.be/')[1].split('?')[0].split('&')[0];
-        } else if (url.includes('youtube.com/watch')) {
-          videoId = new URLSearchParams(url.split('?')[1]).get('v');
-        } else if (url.includes('youtube.com/live/')) {
-          videoId = url.split('youtube.com/live/')[1].split('?')[0].split('&')[0];
-        } else if (url.length === 11 && !url.includes('/')) {
-          videoId = url;
-        }
-        if (videoId) {
-          return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=${forceMute ? 1 : 0}&controls=0&loop=1&playlist=${videoId}&enablejsapi=1`;
-        }
-      } catch (e) {
-        console.error(e);
-      }
+        if (url.includes('youtu.be/')) videoId = url.split('youtu.be/')[1].split('?')[0].split('&')[0];
+        else if (url.includes('youtube.com/watch')) videoId = new URLSearchParams(url.split('?')[1]).get('v');
+        else if (url.includes('youtube.com/live/')) videoId = url.split('youtube.com/live/')[1].split('?')[0].split('&')[0];
+        if (videoId) return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=${forceMute ? 1 : 0}&controls=0&loop=1&playlist=${videoId}&enablejsapi=1`;
+      } catch (e) {}
       return url;
     }
 
     function processMediaUrl(url) {
       if (!url) return { type: 'image', url: DEFAULT_ISLAMIC_SLIDES[0] };
       if (url.startsWith('local://')) {
-        const localId = url.replace('local://', '').trim();
-        const storedItem = tvStoredImagesCache[localId];
-        if (storedItem && storedItem.dataUrl) {
-          return { type: 'image', url: storedItem.dataUrl };
-        }
-        return { type: 'image', url: DEFAULT_ISLAMIC_SLIDES[0] };
+        const item = tvStoredImagesCache[url.replace('local://', '').trim()];
+        return { type: 'image', url: item?.dataUrl || DEFAULT_ISLAMIC_SLIDES[0] };
       }
-      if (url.includes('youtube.com') || url.includes('youtu.be')) {
-        return { type: 'youtube', url: convertYoutubeEmbedUrl(url) };
-      }
+      if (url.includes('youtube.com') || url.includes('youtu.be')) return { type: 'youtube', url: convertYoutubeEmbedUrl(url) };
       return { type: 'image', url: convertGoogleDriveUrl(url) };
     }
 
@@ -1905,71 +1689,51 @@
       const displayContainer = document.getElementById('display-container');
       const mainWrapper = document.getElementById('main-wrapper');
 
-      if (activeMode === 'mode-sidebar') {
-        mainWrapper.insertBefore(prayerBarWrapper, mainWrapper.firstChild);
-      } else {
-        displayContainer.insertBefore(prayerBarWrapper, runningBar);
-      }
+      if (activeMode === 'mode-sidebar') mainWrapper.insertBefore(prayerBarWrapper, mainWrapper.firstChild);
+      else displayContainer.insertBefore(prayerBarWrapper, runningBar);
 
-      if (activeMode === 'mode-main') {
+      if (activeMode === 'mode-main' || activeMode === 'mode-azan-tv') {
         if (slideShowTimer) clearInterval(slideShowTimer);
         displayMedia(mainBannerMedia || slideMediaList[0]);
       } else if (activeMode === 'mode-video') {
         if (slideShowTimer) clearInterval(slideShowTimer);
         const videoUrl = document.getElementById('input-youtube-url').value || DEFAULT_SETTINGS.youtubeUrl;
         displayMedia({ type: 'youtube', url: convertYoutubeEmbedUrl(videoUrl) });
-      } else if (activeMode === 'mode-sidebar' || activeMode === 'mode-fullscreen' || activeMode === 'mode-corner') {
+      } else {
         startSlideShow();
       }
     }
 
     function startSlideShow() {
       if (slideShowTimer) clearInterval(slideShowTimer);
-      if (!slideMediaList || slideMediaList.length === 0) {
-        slideMediaList = DEFAULT_ISLAMIC_SLIDES.map(processMediaUrl);
-      }
+      if (!slideMediaList || slideMediaList.length === 0) slideMediaList = DEFAULT_ISLAMIC_SLIDES.map(processMediaUrl);
       currentSlideIdx = 0;
       displayMedia(slideMediaList[currentSlideIdx]);
-
       const activeMode = modes[currentModeIdx];
-      const currentInterval = (activeMode === 'mode-fullscreen' || activeMode === 'mode-corner') ? slideTimerFsSec : slideTimerSec;
-
+      const interval = (activeMode === 'mode-fullscreen' || activeMode === 'mode-corner') ? slideTimerFsSec : slideTimerSec;
       if (slideMediaList.length > 1) {
         slideShowTimer = setInterval(() => {
           currentSlideIdx = (currentSlideIdx + 1) % slideMediaList.length;
           displayMedia(slideMediaList[currentSlideIdx]);
-        }, currentInterval * 1000);
+        }, interval * 1000);
       }
     }
 
     function displayMedia(mediaObj) {
-      if (!mediaObj || !mediaObj.url) {
-        mediaObj = { type: 'image', url: DEFAULT_ISLAMIC_SLIDES[0] };
-      }
+      if (!mediaObj || !mediaObj.url) mediaObj = { type: 'image', url: DEFAULT_ISLAMIC_SLIDES[0] };
       const bgImg = document.getElementById('bg-image');
       const videoContainer = document.getElementById('video-container');
       const youtubeIframe = document.getElementById('youtube-iframe');
 
       if (mediaObj.type === 'youtube') {
-        bgImg.classList.remove('active-slide');
-        bgImg.style.opacity = '0';
+        bgImg.classList.remove('active-slide'); bgImg.style.opacity = '0';
         videoContainer.style.display = 'block';
         if (youtubeIframe.src !== mediaObj.url) youtubeIframe.src = mediaObj.url;
       } else {
-        videoContainer.style.display = 'none';
-        youtubeIframe.src = '';
-
+        videoContainer.style.display = 'none'; youtubeIframe.src = '';
         const tempImg = new Image();
-        tempImg.onload = () => {
-          bgImg.src = mediaObj.url;
-          bgImg.style.opacity = '1';
-          bgImg.classList.add('active-slide');
-        };
-        tempImg.onerror = () => {
-          bgImg.src = DEFAULT_ISLAMIC_SLIDES[0];
-          bgImg.style.opacity = '1';
-          bgImg.classList.add('active-slide');
-        };
+        tempImg.onload = () => { bgImg.src = mediaObj.url; bgImg.style.opacity = '1'; bgImg.classList.add('active-slide'); };
+        tempImg.onerror = () => { bgImg.src = DEFAULT_ISLAMIC_SLIDES[0]; bgImg.style.opacity = '1'; bgImg.classList.add('active-slide'); };
         tempImg.src = mediaObj.url;
       }
     }
@@ -1979,100 +1743,51 @@
       document.getElementById('val-alamat').textContent = document.getElementById('input-alamat').value;
       document.getElementById('val-kota').textContent = document.getElementById('input-search-kota').value || 'KOTA JAMBI';
       document.getElementById('val-iqomah').textContent = `${document.getElementById('input-iqomah-timer').value} Menit`;
-
-      const tEnabled = document.getElementById('input-tarhim-enabled').value === 'true';
-      document.getElementById('val-tarhim').textContent = tEnabled ? "Aktif (1x Penuh Hingga Azan)" : "Non-Aktif";
-
-      document.getElementById('val-theme').textContent = document.getElementById('input-theme').options[document.getElementById('input-theme').selectedIndex].text;
+      document.getElementById('val-tarhim').textContent = document.getElementById('input-tarhim-enabled').value === 'true' ? "Aktif (1x Penuh Hingga Azan)" : "Non-Aktif";
+      const themeSel = document.getElementById('input-theme');
+      document.getElementById('val-theme').textContent = themeSel.options[themeSel.selectedIndex].text;
+      const overlaySel = document.getElementById('input-azan-overlay-color');
+      document.getElementById('val-azanoverlay').textContent = overlaySel.options[overlaySel.selectedIndex].text;
       const mainVal = document.getElementById('input-main-banner').value;
       document.getElementById('val-mainbanner').textContent = mainVal ? (mainVal.startsWith('local://') ? "Gambar Tersimpan TV" : "Kustom") : "Default Islami";
       document.getElementById('val-slideshow').textContent = document.getElementById('input-slideshow-urls').value ? "Kustom" : "Default Islami";
-      
-      if(document.getElementById('input-slide-timer')) {
-        document.getElementById('val-slidetimer').textContent = `${document.getElementById('input-slide-timer').value} Detik`;
-      }
-      if(document.getElementById('input-slide-timer-fs')) {
-        document.getElementById('val-slidetimerfs').textContent = `${document.getElementById('input-slide-timer-fs').value} Detik`;
-      }
-      if(document.getElementById('input-slide-transition')) {
-        const selTrans = document.getElementById('input-slide-transition');
-        document.getElementById('val-slidetransition').textContent = selTrans.options[selTrans.selectedIndex].text;
-      }
-
+      document.getElementById('val-slidetimer').textContent = `${document.getElementById('input-slide-timer').value} Detik`;
+      document.getElementById('val-slidetimerfs').textContent = `${document.getElementById('input-slide-timer-fs').value} Detik`;
+      const transSel = document.getElementById('input-slide-transition');
+      document.getElementById('val-slidetransition').textContent = transSel.options[transSel.selectedIndex].text;
       document.getElementById('val-youtube').textContent = document.getElementById('input-youtube-url').value ? "Tersetel" : "Stream";
       document.getElementById('val-runningtext').textContent = document.getElementById('input-running-text').value;
-
-      if(document.getElementById('input-hide-running-text')) {
-        document.getElementById('val-hiderunning').textContent = document.getElementById('input-hide-running-text').value === 'true' ? "Sembunyikan" : "Tampilkan";
-      }
-      if(document.getElementById('input-hide-fs-popup')) {
-        document.getElementById('val-hidefspopup').textContent = document.getElementById('input-hide-fs-popup').value === 'true' ? "Sembunyikan" : "Tampilkan";
-      }
-
-      if(document.getElementById('input-font-clock')) {
-        document.getElementById('val-sub-clock').textContent = document.getElementById('input-font-clock').value;
-        document.getElementById('val-sub-masjid').textContent = document.getElementById('input-font-masjid').value;
-        document.getElementById('val-sub-alamat').textContent = document.getElementById('input-font-alamat').value;
-        document.getElementById('val-sub-date').textContent = document.getElementById('input-font-date').value;
-        document.getElementById('val-sub-prayer').textContent = document.getElementById('input-font-prayer').value;
-        document.getElementById('val-sub-running').textContent = document.getElementById('input-font-running').value;
-      }
+      document.getElementById('val-hiderunning').textContent = document.getElementById('input-hide-running-text').value === 'true' ? "Sembunyikan" : "Tampilkan";
+      document.getElementById('val-hidefspopup').textContent = document.getElementById('input-hide-fs-popup').value === 'true' ? "Sembunyikan" : "Tampilkan";
     }
 
     function applySettings(settings) {
       document.getElementById('display-masjid').textContent = settings.masjid;
       document.getElementById('popup-masjid').textContent = settings.masjid;
+      document.getElementById('azan-tv-masjid').textContent = settings.masjid;
+      document.getElementById('azan-tv-alamat').textContent = settings.alamat;
 
       document.getElementById('display-alamat').innerHTML = `<span class="address-marquee">${settings.alamat}</span>`;
       document.getElementById('popup-alamat').innerHTML = `<span class="video-popup-address-marquee">${settings.alamat}</span>`;
 
       document.getElementById('display-running-text').textContent = settings.runningText;
+      document.getElementById('azan-tv-running-text').textContent = settings.runningText;
 
-      const runningBar = document.getElementById('running-bar');
-      if (settings.hideRunningText === 'true') {
-        runningBar.style.display = 'none';
-      } else {
-        runningBar.style.display = 'flex';
-      }
-
-      const fsPopup = document.getElementById('fullscreen-footer-popup');
-      if (settings.hideFsPopup === 'true') {
-        fsPopup.classList.remove('show-fs-popup');
-      } else {
-        fsPopup.classList.add('show-fs-popup');
-      }
+      document.getElementById('running-bar').style.display = settings.hideRunningText === 'true' ? 'none' : 'flex';
+      document.getElementById('fullscreen-footer-popup').classList.toggle('show-fs-popup', settings.hideFsPopup !== 'true');
 
       const displayContainer = document.getElementById('display-container');
       displayContainer.classList.remove('trans-fade', 'trans-zoom', 'trans-slide');
-      const transType = settings.slideTransition || 'fade';
-      displayContainer.classList.add(`trans-${transType}`);
-
-      if (settings.fontSizeClock) document.documentElement.style.setProperty('--font-size-clock', `${settings.fontSizeClock}rem`);
-      if (settings.fontSizeMasjid) document.documentElement.style.setProperty('--font-size-masjid', `${settings.fontSizeMasjid}rem`);
-      if (settings.fontSizeAlamat) document.documentElement.style.setProperty('--font-size-alamat', `${settings.fontSizeAlamat}rem`);
-      if (settings.fontSizeDate) document.documentElement.style.setProperty('--font-size-date', `${settings.fontSizeDate}rem`);
-      if (settings.fontSizePrayer) document.documentElement.style.setProperty('--font-size-prayer', `${settings.fontSizePrayer}rem`);
-      if (settings.fontSizeRunning) document.documentElement.style.setProperty('--font-size-running', `${settings.fontSizeRunning}rem`);
+      displayContainer.classList.add(`trans-${settings.slideTransition || 'fade'}`);
 
       applyTheme(settings.theme || 'amber');
-
-      if (settings.mainBanner && settings.mainBanner.trim() !== "") {
-        mainBannerMedia = processMediaUrl(settings.mainBanner);
-      } else {
-        mainBannerMedia = processMediaUrl(DEFAULT_ISLAMIC_SLIDES[0]);
-      }
-
+      applyAzanOverlayColor(settings.azanOverlayColor || 'emerald');
+      mainBannerMedia = processMediaUrl(settings.mainBanner?.trim() ? settings.mainBanner : DEFAULT_ISLAMIC_SLIDES[0]);
       slideTimerSec = parseInt(settings.slideTimer) || 5;
       slideTimerFsSec = parseInt(settings.slideTimerFs) || 5;
 
-      let rawSlides = [];
-      if (settings.slidesText && settings.slidesText.trim() !== "") {
-        rawSlides = settings.slidesText.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-      }
-      if (rawSlides.length === 0) {
-        rawSlides = DEFAULT_ISLAMIC_SLIDES;
-      }
-      
+      let rawSlides = (settings.slidesText || '').split('\n').map(s => s.trim()).filter(Boolean);
+      if (rawSlides.length === 0) rawSlides = DEFAULT_ISLAMIC_SLIDES;
       slideMediaList = rawSlides.map(processMediaUrl).filter(item => item && item.url);
 
       if (settings.activeModeIdx !== undefined && modes[settings.activeModeIdx]) {
@@ -2087,7 +1802,6 @@
       document.getElementById('input-search-kota').value = settings.cityName || 'KOTA JAMBI';
       document.getElementById('select-kota-id').value = settings.cityId || '1609';
       document.getElementById('input-iqomah-timer').value = settings.iqomahTimer || 10;
-
       document.getElementById('input-tarhim-enabled').value = settings.tarhimEnabled || 'true';
       document.getElementById('input-tarhim-url').value = settings.tarhimUrl || DEFAULT_TARHIM_URL;
       syncTarhimAudioSource(settings.tarhimUrl || DEFAULT_TARHIM_URL);
@@ -2100,62 +1814,34 @@
       document.getElementById('chk-tarhim-isya').checked = !!tp.isya;
 
       document.getElementById('input-theme').value = settings.theme || 'amber';
+      document.getElementById('input-azan-overlay-color').value = settings.azanOverlayColor || 'emerald';
       document.getElementById('input-main-banner').value = settings.mainBanner || '';
       document.getElementById('input-slideshow-urls').value = settings.slidesText || '';
-      if(document.getElementById('input-slide-timer')) document.getElementById('input-slide-timer').value = settings.slideTimer || 5;
-      if(document.getElementById('input-slide-timer-fs')) document.getElementById('input-slide-timer-fs').value = settings.slideTimerFs || 5;
-      if(document.getElementById('input-slide-transition')) document.getElementById('input-slide-transition').value = settings.slideTransition || 'fade';
+      document.getElementById('input-slide-timer').value = settings.slideTimer || 5;
+      document.getElementById('input-slide-timer-fs').value = settings.slideTimerFs || 5;
+      document.getElementById('input-slide-transition').value = settings.slideTransition || 'fade';
       document.getElementById('input-youtube-url').value = settings.youtubeUrl || '';
       document.getElementById('input-running-text').value = settings.runningText;
-      if(document.getElementById('input-hide-running-text')) document.getElementById('input-hide-running-text').value = settings.hideRunningText || 'false';
-      if(document.getElementById('input-hide-fs-popup')) document.getElementById('input-hide-fs-popup').value = settings.hideFsPopup || 'false';
-
-      if(document.getElementById('input-font-clock')) document.getElementById('input-font-clock').value = settings.fontSizeClock || '3.2';
-      if(document.getElementById('input-font-masjid')) document.getElementById('input-font-masjid').value = settings.fontSizeMasjid || '1.5';
-      if(document.getElementById('input-font-alamat')) document.getElementById('input-font-alamat').value = settings.fontSizeAlamat || '0.95';
-      if(document.getElementById('input-font-date')) document.getElementById('input-font-date').value = settings.fontSizeDate || '1.35';
-      if(document.getElementById('input-font-prayer')) document.getElementById('input-font-prayer').value = settings.fontSizePrayer || '1.7';
-      if(document.getElementById('input-font-running')) document.getElementById('input-font-running').value = settings.fontSizeRunning || '1.15';
+      document.getElementById('input-hide-running-text').value = settings.hideRunningText || 'false';
+      document.getElementById('input-hide-fs-popup').value = settings.hideFsPopup || 'false';
 
       updateMenuValuesDisplay();
     }
 
     function getHijriDate(date) {
       const months = ['Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir', 'Jumadil Awal', 'Jumadil Akhir', 'Rajab', 'Sya\'ban', 'Ramadhan', 'Syawal', 'Dzulqa\'dah', 'Dzulhijjah'];
-      
       const anchorGregorian = new Date(2026, 9, 16).setHours(0,0,0,0);
       const targetTime = new Date(date).setHours(0,0,0,0);
-      
-      const diffDays = Math.round((targetTime - anchorGregorian) / (1000 * 60 * 60 * 24));
-      
-      let hYear = 1448;
-      let hMonthIdx = 4;
-      let hDay = 5 + diffDays;
-      
+      let diffDays = Math.round((targetTime - anchorGregorian) / (1000 * 60 * 60 * 24));
+      let hYear = 1448, hMonthIdx = 4, hDay = 5 + diffDays;
       while (hDay > 29) {
-        let daysInMonth = (hMonthIdx % 2 === 0) ? 30 : 29;
-        if (hDay > daysInMonth) {
-          hDay -= daysInMonth;
-          hMonthIdx++;
-          if (hMonthIdx > 11) {
-            hMonthIdx = 0;
-            hYear++;
-          }
-        } else {
-          break;
-        }
+        const dim = (hMonthIdx % 2 === 0) ? 30 : 29;
+        if (hDay > dim) { hDay -= dim; hMonthIdx++; if (hMonthIdx > 11) { hMonthIdx = 0; hYear++; } } else break;
       }
-      
       while (hDay < 1) {
-        hMonthIdx--;
-        if (hMonthIdx < 0) {
-          hMonthIdx = 11;
-          hYear--;
-        }
-        let daysInPrevMonth = (hMonthIdx % 2 === 0) ? 30 : 29;
-        hDay += daysInPrevMonth;
+        hMonthIdx--; if (hMonthIdx < 0) { hMonthIdx = 11; hYear--; }
+        hDay += ((hMonthIdx % 2 === 0) ? 30 : 29);
       }
-
       return `${hDay} ${months[hMonthIdx]} ${hYear} H`;
     }
 
@@ -2164,30 +1850,31 @@
       const now = new Date();
       const hours = String(now.getHours()).padStart(2, '0');
       const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
       const clockHtml = `${hours}<span class="colon">:</span>${minutes}`;
-      
+
       document.getElementById('clock').innerHTML = clockHtml;
       document.getElementById('popup-clock').innerHTML = clockHtml;
       document.getElementById('fs-clock').innerHTML = clockHtml;
       document.getElementById('corner-clock').innerHTML = clockHtml;
+      document.getElementById('azan-tv-clock').textContent = `${hours}:${minutes}:${seconds}`;
 
-      const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-      const dateStr = now.toLocaleDateString('id-ID', options);
+      const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       document.getElementById('gregorian-date').textContent = dateStr;
       document.getElementById('popup-gregorian').textContent = dateStr;
       document.getElementById('corner-gregorian').textContent = dateStr;
+      document.getElementById('azan-tv-gregorian').textContent = dateStr;
 
       const hijriString = getHijriDate(now);
       document.getElementById('hijri-date').textContent = hijriString;
       document.getElementById('popup-hijri').textContent = hijriString;
       document.getElementById('corner-hijri').textContent = hijriString;
+      document.getElementById('azan-tv-hijri').textContent = hijriString;
 
-      const currentDateString = now.toDateString();
-      if (lastFetchedDate !== currentDateString) {
+      if (lastFetchedDate !== now.toDateString()) {
         const settings = getStoredSettings();
         if (settings.cityId) fetchPrayerTimes(settings.cityId);
       }
-
       if (currentSchedule) updatePrayerCountdown(currentSchedule);
     }
     setInterval(updateClock, 1000);
@@ -2197,54 +1884,36 @@
       const searchInput = document.getElementById('input-search-kota');
       const cityIdInput = document.getElementById('select-kota-id');
       const suggestionsBox = document.getElementById('city-suggestions');
-
       try {
-        const response = await fetch('https://api.myquran.com/v2/sholat/kota/semua');
-        const data = await response.json();
+        const res = await fetch('https://api.myquran.com/v2/sholat/kota/semua');
+        const data = await res.json();
         if (data.status) {
           allCities = data.data;
           const settings = getStoredSettings();
-          let defaultCity = allCities.find(c => c.id === settings.cityId) || allCities.find(c => c.lokasi.includes('JAMBI')) || allCities[0];
-          if (defaultCity) {
-            cityIdInput.value = defaultCity.id;
-            searchInput.value = defaultCity.lokasi;
-            fetchPrayerTimes(defaultCity.id);
-          }
+          const defaultCity = allCities.find(c => c.id === settings.cityId) || allCities.find(c => c.lokasi.includes('JAMBI')) || allCities[0];
+          if (defaultCity) { cityIdInput.value = defaultCity.id; searchInput.value = defaultCity.lokasi; fetchPrayerTimes(defaultCity.id); }
         }
-      } catch (err) {
-        console.error('Gagal memuat daftar kota KEMENAG:', err);
-      }
+      } catch (e) {}
 
       searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.toLowerCase().trim();
+        const q = e.target.value.toLowerCase().trim();
         suggestionsBox.innerHTML = '';
-        citySuggestionIndex = -1;
-        if (!query) { suggestionsBox.classList.remove('show'); return; }
-
-        const filtered = allCities.filter(c => c.lokasi.toLowerCase().includes(query));
+        if (!q) { suggestionsBox.classList.remove('show'); return; }
+        const filtered = allCities.filter(c => c.lokasi.toLowerCase().includes(q)).slice(0, 8);
         if (filtered.length > 0) {
-          filtered.slice(0, 8).forEach((c, idx) => {
+          filtered.forEach(c => {
             const item = document.createElement('div');
             item.className = 'city-suggestion-item';
             item.textContent = c.lokasi;
-            item.addEventListener('mouseenter', () => {
-              citySuggestionIndex = idx;
-              const allItems = Array.from(suggestionsBox.querySelectorAll('.city-suggestion-item'));
-              updateCitySuggestionsFocus(allItems);
-            });
             item.addEventListener('click', () => {
-              searchInput.value = c.lokasi;
-              cityIdInput.value = c.id;
+              searchInput.value = c.lokasi; cityIdInput.value = c.id;
               suggestionsBox.classList.remove('show');
-              saveCurrentSettings();
-              fetchPrayerTimes(c.id);
+              saveCurrentSettings(); fetchPrayerTimes(c.id);
             });
             suggestionsBox.appendChild(item);
           });
           suggestionsBox.classList.add('show');
-        } else {
-          suggestionsBox.classList.remove('show');
-        }
+        } else suggestionsBox.classList.remove('show');
       });
     }
 
@@ -2254,7 +1923,6 @@
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
-
       try {
         const res = await fetch(`https://api.myquran.com/v2/sholat/jadwal/${cityId}/${yyyy}/${mm}/${dd}`);
         const data = await res.json();
@@ -2263,31 +1931,23 @@
           currentSchedule = j;
           lastFetchedDate = today.toDateString();
 
-          document.getElementById('time-imsak').textContent = j.imsak || '--:--';
-          document.getElementById('time-subuh').textContent = j.subuh;
-          document.getElementById('time-terbit').textContent = j.terbit;
-          document.getElementById('time-dzuhur').textContent = j.dzuhur;
-          document.getElementById('time-ashar').textContent = j.ashar;
-          document.getElementById('time-maghrib').textContent = j.maghrib;
-          document.getElementById('time-isya').textContent = j.isya;
-
+          ['imsak', 'subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'].forEach(k => {
+            const el = document.getElementById(`time-${k}`);
+            if (el) el.textContent = j[k] || '--:--';
+          });
+          ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].forEach(k => {
+            const el = document.getElementById(`azan-time-${k}`);
+            if (el) el.textContent = j[k] || '--:--';
+          });
           updatePrayerCountdown(j);
         }
-      } catch (e) {
-        console.error('Gagal mengambil jadwal sholat KEMENAG:', e);
-      }
+      } catch (e) {}
     }
 
     function updatePrayerCountdown(jadwal) {
       const now = new Date();
       const currentSeconds = (now.getHours() * 3600) + (now.getMinutes() * 60) + now.getSeconds();
-      const dateStamp = now.toDateString();
-
-      const timeToSec = (t) => {
-        if (!t) return 0;
-        const [h, m] = t.split(':').map(Number);
-        return (h * 3600) + (m * 60);
-      };
+      const timeToSec = (t) => { if (!t) return 0; const [h, m] = t.split(':').map(Number); return (h * 3600) + (m * 60); };
 
       const times = [
         { key: 'imsak', id: 'card-imsak', name: 'Imsak', timeStr: jadwal.imsak, sec: timeToSec(jadwal.imsak) },
@@ -2301,95 +1961,29 @@
 
       times.forEach(t => {
         const el = document.getElementById(t.id);
-        if (el) {
-          el.classList.remove('active');
-          const oldCd = el.querySelector('.prayer-countdown');
-          if (oldCd) oldCd.remove();
-        }
+        if (el) { el.classList.remove('active'); el.querySelector('.prayer-countdown')?.remove(); }
       });
 
-      let next = times.find(t => t.sec > currentSeconds);
-      if (!next) next = times[0];
-
-      const overlay = document.getElementById('prayer-event-overlay');
-      const eventTitle = document.getElementById('event-title');
-      const eventSubtitle = document.getElementById('event-subtitle');
-      const eventTimer = document.getElementById('event-timer');
-      
+      let next = times.find(t => t.sec > currentSeconds) || times[0];
       const settings = getStoredSettings();
       const iqomahMinutes = parseInt(settings.iqomahTimer) || 10;
 
-      // CEK JADWAL SHALAWAT TARHIM SEBELUM AZAN (1X PENUH HINGGA AZAN)
-      const tarhimEnabled = settings.tarhimEnabled === 'true';
-      const tarhimPrayers = settings.tarhimPrayers || {};
-      const actualDuration = (tarhimAudio.duration && isFinite(tarhimAudio.duration) && tarhimAudio.duration > 10)
-        ? Math.ceil(tarhimAudio.duration)
-        : tarhimDurationSec;
-
-      let activePrayerMatch = times.find(t => t.name !== 'Imsak' && t.name !== 'Syuruq' && currentSeconds >= t.sec && currentSeconds <= t.sec + 180);
+      const overlay = document.getElementById('prayer-event-overlay');
+      const activePrayerMatch = times.find(t => t.name !== 'Imsak' && t.name !== 'Syuruq' && currentSeconds >= t.sec && currentSeconds <= t.sec + 180);
 
       if (activePrayerMatch) {
-        // Matikan audio tarhim tepat saat masuk waktu azan
         if (!isManualTarhimTest) stopTarhim();
-
         overlay.classList.add('active');
-        eventTitle.textContent = `WAKTU AZAN`;
-        eventSubtitle.textContent = `MEMASUKI WAKTU SHOLAT ${activePrayerMatch.name.toUpperCase()}`;
-        let azanElapsed = currentSeconds - activePrayerMatch.sec;
-        let azanRem = 180 - azanElapsed;
-        let am = String(Math.floor(azanRem / 60)).padStart(2, '0');
-        let as = String(azanRem % 60).padStart(2, '0');
-        eventTimer.textContent = `${am}:${as}`;
+        document.getElementById('event-title').textContent = 'WAKTU AZAN';
+        document.getElementById('event-subtitle').textContent = `MEMASUKI WAKTU SHOLAT ${activePrayerMatch.name.toUpperCase()}`;
+        const rem = 180 - (currentSeconds - activePrayerMatch.sec);
+        document.getElementById('event-timer').textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
       } else {
-        // Mulai tarhim 1x penuh sebelum azan sehingga selesai pas saat masuk waktu azan
-        if (tarhimEnabled && !isManualTarhimTest) {
-          const tarhimMatch = times.find(t => {
-            if (!tarhimPrayers[t.key]) return false;
-            const startTarhimSec = t.sec - actualDuration;
-            return currentSeconds >= startTarhimSec && currentSeconds < t.sec;
-          });
-
-          if (tarhimMatch) {
-            const keyId = `${dateStamp}-${tarhimMatch.key}`;
-            if (activeTarhimKey !== keyId) {
-              activeTarhimKey = keyId;
-              const startTarhimSec = tarhimMatch.sec - actualDuration;
-              const elapsedSec = Math.max(0, currentSeconds - startTarhimSec);
-              playTarhim(tarhimMatch.name, elapsedSec);
-            }
-          } else if (activeTarhimKey) {
-            activeTarhimKey = null;
-            stopTarhim();
-          }
-        } else if (!tarhimEnabled && !isManualTarhimTest && activeTarhimKey) {
-          activeTarhimKey = null;
-          stopTarhim();
-        }
-
-        let iqomahMatch = times.find(t => {
-          if (t.name === 'Imsak' || t.name === 'Syuruq') return false;
-          let iqomahStart = t.sec + 180;
-          let iqomahEnd = t.sec + (iqomahMinutes * 60);
-          return currentSeconds >= iqomahStart && currentSeconds <= iqomahEnd;
-        });
-
-        if (iqomahMatch) {
-          overlay.classList.add('active');
-          eventTitle.textContent = `MENUNGGU IQOMAH`;
-          eventSubtitle.textContent = `SHOLAT ${iqomahMatch.name.toUpperCase()}`;
-          let iqomahDeadline = iqomahMatch.sec + (iqomahMinutes * 60);
-          let remIqomah = iqomahDeadline - currentSeconds;
-          let im = String(Math.floor(remIqomah / 60)).padStart(2, '0');
-          let is = String(remIqomah % 60).padStart(2, '0');
-          eventTimer.textContent = `${im}:${is}`;
-        } else {
-          overlay.classList.remove('active');
-        }
+        overlay.classList.remove('active');
       }
 
       let diffSec = next.sec - currentSeconds;
       if (diffSec < 0) diffSec += 86400;
-
       const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
       const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
       const s = String(diffSec % 60).padStart(2, '0');
@@ -2398,242 +1992,102 @@
       const activeEl = document.getElementById(next.id);
       if (activeEl) {
         activeEl.classList.add('active');
-        let cdEl = document.createElement('div');
+        const cdEl = document.createElement('div');
         cdEl.className = 'prayer-countdown';
         cdEl.textContent = countdownFormatted;
-        
         const bottomBox = activeEl.querySelector('.sidebar-item-bottom');
-        if (bottomBox && modes[currentModeIdx] === 'mode-sidebar') {
-          bottomBox.appendChild(cdEl);
-        } else {
-          activeEl.appendChild(cdEl);
-        }
+        if (bottomBox && modes[currentModeIdx] === 'mode-sidebar') bottomBox.appendChild(cdEl);
+        else activeEl.appendChild(cdEl);
       }
 
       document.getElementById('fs-next-name').textContent = next.name;
       document.getElementById('fs-next-time').textContent = next.timeStr || '--:--';
       document.getElementById('fs-next-countdown').textContent = countdownFormatted;
-
       document.getElementById('corner-next-name').textContent = next.name;
       document.getElementById('corner-next-time').textContent = next.timeStr || '--:--';
       document.getElementById('corner-next-countdown').textContent = countdownFormatted;
+
+      ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].forEach(k => {
+        const slot = document.getElementById(`azan-slot-${k}`);
+        if (slot) slot.classList.toggle('active', next.key === k);
+      });
+      document.getElementById('azan-tv-cd-label').innerHTML = `Menuju Shalat<br>${next.name}`;
+      document.getElementById('azan-tv-cd-timer').textContent = `${h}:${m}:${s}`;
+      const iqomahSec = next.sec + (iqomahMinutes * 60);
+      const iqH = String(Math.floor((iqomahSec % 86400) / 3600)).padStart(2, '0');
+      const iqM = String(Math.floor((iqomahSec % 3600) / 60)).padStart(2, '0');
+      document.getElementById('azan-tv-cd-sub').textContent = `Iqomah: ${iqH}:${iqM}`;
     }
 
-    /* =====================================================================
-       MODUL REMOTE KONTROL HP VIA PEERJS (REALTIME SYNC + UPLOAD GAMBAR)
-       ===================================================================== */
-    let tvPeer = null;
-    let activeRemoteConnections = [];
-
+    // PeerJS Sync
+    let tvPeer = null, activeRemoteConnections = [];
     function getOrCreateTvId() {
       let id = localStorage.getItem('tv_jadwal_peer_id');
-      if (!id) {
-        const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
-        id = `MASJID-TV-${rand}`;
-        localStorage.setItem('tv_jadwal_peer_id', id);
-      }
+      if (!id) { id = `MASJID-TV-${Math.random().toString(36).substring(2, 7).toUpperCase()}`; localStorage.setItem('tv_jadwal_peer_id', id); }
       return id;
     }
-
     function getStoredImagesMetadata() {
-      return Object.values(tvStoredImagesCache).map(item => ({
-        id: item.id,
-        name: item.name,
-        thumb: item.dataUrl
-      }));
+      return Object.values(tvStoredImagesCache).map(item => ({ id: item.id, name: item.name, thumb: item.dataUrl }));
     }
-
     function broadcastSettingsToRemote() {
       if (activeRemoteConnections.length === 0) return;
-      const payload = {
-        type: 'SYNC_STATE',
-        settings: getStoredSettings(),
-        activeModeIdx: currentModeIdx,
-        tarhimPlaying: !tarhimAudio.paused,
-        storedImages: getStoredImagesMetadata()
-      };
-      activeRemoteConnections.forEach(conn => {
-        if (conn.open) conn.send(payload);
-      });
+      const payload = { type: 'SYNC_STATE', settings: getStoredSettings(), activeModeIdx: currentModeIdx, tarhimPlaying: !tarhimAudio.paused, storedImages: getStoredImagesMetadata() };
+      activeRemoteConnections.forEach(conn => { if (conn.open) conn.send(payload); });
     }
-
     function initTvPeerReceiver() {
       if (typeof Peer === 'undefined') return;
       const tvId = getOrCreateTvId();
-      const idBadge = document.getElementById('tv-peer-id-display');
-      const hashEl = document.getElementById('tv-remote-hash');
-      const statusEl = document.getElementById('val-remote-status');
+      document.getElementById('tv-peer-id-display').textContent = tvId;
+      document.getElementById('tv-remote-hash').textContent = `#remote=${tvId}`;
       const qrContainer = document.getElementById('tv-qr-code');
-
-      if (idBadge) idBadge.textContent = tvId;
-      if (hashEl) hashEl.textContent = `#remote=${tvId}`;
-
-      const baseUrl = window.location.href.split('#')[0];
-      const remoteUrl = `${baseUrl}#remote=${tvId}`;
       if (qrContainer && typeof QRCode !== 'undefined') {
         qrContainer.innerHTML = '';
-        new QRCode(qrContainer, {
-          text: remoteUrl,
-          width: 110,
-          height: 110,
-          colorDark: "#0f172a",
-          colorLight: "#ffffff"
-        });
+        new QRCode(qrContainer, { text: `${window.location.href.split('#')[0]}#remote=${tvId}`, width: 110, height: 110 });
       }
-
       tvPeer = new Peer(tvId);
-
-      tvPeer.on('open', () => {
-        if (statusEl) statusEl.textContent = 'Siap (Menunggu HP)';
-      });
-
+      tvPeer.on('open', () => { document.getElementById('val-remote-status').textContent = 'Siap (Menunggu HP)'; });
       tvPeer.on('connection', (conn) => {
         activeRemoteConnections.push(conn);
         conn.on('open', () => {
-          if (statusEl) statusEl.textContent = 'Terhubung ke HP';
+          document.getElementById('val-remote-status').textContent = 'Terhubung ke HP';
           showTvToast('📱 Remote HP Terhubung');
-          conn.send({
-            type: 'SYNC_STATE',
-            settings: getStoredSettings(),
-            activeModeIdx: currentModeIdx,
-            tarhimPlaying: !tarhimAudio.paused,
-            storedImages: getStoredImagesMetadata()
-          });
+          broadcastSettingsToRemote();
         });
-
-        conn.on('data', (data) => {
-          handleRemoteCommandOnTv(data);
-        });
-
-        conn.on('close', () => {
-          activeRemoteConnections = activeRemoteConnections.filter(c => c !== conn);
-          if (activeRemoteConnections.length === 0 && statusEl) {
-            statusEl.textContent = 'Siap (Menunggu HP)';
-          }
-        });
-      });
-
-      tvPeer.on('error', (err) => {
-        console.warn('PeerJS TV error:', err);
-        if (statusEl) statusEl.textContent = 'Offline / Reconnecting';
+        conn.on('data', handleRemoteCommandOnTv);
+        conn.on('close', () => { activeRemoteConnections = activeRemoteConnections.filter(c => c !== conn); });
       });
     }
-
     async function handleRemoteCommandOnTv(data) {
-      if (!data || !data.type) return;
-
-      if (data.type === 'SET_MODE') {
-        const idx = parseInt(data.modeIdx);
-        if (!isNaN(idx) && modes[idx]) {
-          currentModeIdx = idx;
-          document.getElementById(modes[currentModeIdx]).checked = true;
-          handleModeChange();
-          saveCurrentSettings();
-          showTvToast(`📺 Mode diubah dari HP`);
-        }
-      } else if (data.type === 'TOGGLE_FULLSCREEN') {
-        toggleFullscreen();
-      } else if (data.type === 'TOGGLE_SETTINGS_MODAL') {
-        if (modalOverlay.classList.contains('open')) closeSettingsModal();
-        else openSettingsModal();
-      } else if (data.type === 'TEST_TARHIM') {
-        if (!tarhimAudio.paused) {
-          stopTarhim();
-          showTvToast('⏹ Audio Tarhim Dihentikan');
-        } else {
-          isManualTarhimTest = true;
-          playTarhim('');
-          showTvToast('▶ Memutar Audio Tarhim');
-        }
-      } else if (data.type === 'UPLOAD_IMAGE_TO_TV') {
-        try {
-          const imgId = data.id || `img_${Date.now()}`;
-          const imgName = data.name || 'Gambar HP';
-          await saveImageToTvDB(imgId, imgName, data.dataUrl);
-
-          const current = getStoredSettings();
-          if (data.target === 'banner') {
-            current.mainBanner = `local://${imgId}`;
-          } else if (data.target === 'slideshow') {
-            const existing = (current.slidesText || '').split('\n').map(s => s.trim()).filter(Boolean);
-            existing.push(`local://${imgId}`);
-            current.slidesText = existing.join('\n');
-          }
-
-          localStorage.setItem('tv_jadwal_settings', JSON.stringify(current));
-          applySettings(current);
-          broadcastSettingsToRemote();
-          showTvToast(`🖼 Gambar "${imgName}" tersimpan di TV`);
-        } catch (err) {
-          console.error('Gagal menyimpan gambar ke TV:', err);
-          showTvToast('⚠ Gagal menyimpan gambar di TV');
-        }
-      } else if (data.type === 'DELETE_TV_IMAGE') {
-        const imgId = data.id;
-        await deleteImageFromTvDB(imgId);
+      if (!data?.type) return;
+      if (data.type === 'SET_MODE' && modes[data.modeIdx] !== undefined) {
+        currentModeIdx = parseInt(data.modeIdx);
+        document.getElementById(modes[currentModeIdx]).checked = true;
+        handleModeChange(); saveCurrentSettings();
+      } else if (data.type === 'TOGGLE_FULLSCREEN') toggleFullscreen();
+      else if (data.type === 'TOGGLE_SETTINGS_MODAL') { if (modalOverlay.classList.contains('open')) closeSettingsModal(); else openSettingsModal(); }
+      else if (data.type === 'TEST_TARHIM') { if (!tarhimAudio.paused) stopTarhim(); else { isManualTarhimTest = true; playTarhim(''); } }
+      else if (data.type === 'UPLOAD_IMAGE_TO_TV') {
+        await saveImageToTvDB(data.id, data.name, data.dataUrl);
         const current = getStoredSettings();
-        if (current.mainBanner === `local://${imgId}`) {
-          current.mainBanner = '';
-        }
-        if (current.slidesText) {
-          current.slidesText = current.slidesText
-            .split('\n')
-            .map(s => s.trim())
-            .filter(s => s && s !== `local://${imgId}`)
-            .join('\n');
-        }
+        if (data.target === 'banner') current.mainBanner = `local://${data.id}`;
+        else current.slidesText = [...(current.slidesText || '').split('\n').filter(Boolean), `local://${data.id}`].join('\n');
         localStorage.setItem('tv_jadwal_settings', JSON.stringify(current));
-        applySettings(current);
-        broadcastSettingsToRemote();
-        showTvToast('🗑 Gambar dihapus dari TV');
+        applySettings(current); broadcastSettingsToRemote();
+      } else if (data.type === 'DELETE_TV_IMAGE') {
+        await deleteImageFromTvDB(data.id);
+        const current = getStoredSettings();
+        if (current.mainBanner === `local://${data.id}`) current.mainBanner = '';
+        current.slidesText = (current.slidesText || '').split('\n').filter(s => s && s !== `local://${data.id}`).join('\n');
+        localStorage.setItem('tv_jadwal_settings', JSON.stringify(current));
+        applySettings(current); broadcastSettingsToRemote();
       } else if (data.type === 'UPDATE_SETTINGS') {
         const current = getStoredSettings();
-        const merged = {
-          ...current,
-          ...data.settings,
-          tarhimPrayers: {
-            ...current.tarhimPrayers,
-            ...(data.settings.tarhimPrayers || {})
-          }
-        };
+        const merged = { ...current, ...data.settings, tarhimPrayers: { ...current.tarhimPrayers, ...(data.settings.tarhimPrayers || {}) } };
         localStorage.setItem('tv_jadwal_settings', JSON.stringify(merged));
         applySettings(merged);
-        if (data.settings.cityId && data.settings.cityId !== current.cityId) {
-          fetchPrayerTimes(data.settings.cityId);
-        }
+        if (data.settings.cityId && data.settings.cityId !== current.cityId) fetchPrayerTimes(data.settings.cityId);
         broadcastSettingsToRemote();
       }
-    }
-
-    /* =====================================================================
-       UI & LOGIKA HALAMAN REMOTE REALTIME DI HP (#remote=KODE_TV)
-       ===================================================================== */
-    function compressImageFile(file, maxWidth = 1600, quality = 0.82) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL('image/jpeg', quality);
-            resolve(dataUrl);
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
     }
 
     function initMobileRemoteUI(targetTvId) {
@@ -2641,519 +2095,64 @@
       document.body.innerHTML = `
         <div class="remote-app">
           <div class="remote-header">
-            <div>
-              <div style="font-size:0.72rem; color:#94a3b8;">REMOTE REALTIME DISPLAY MASJID</div>
-              <div style="font-size:1.05rem; font-weight:800; color:#fff;">${targetTvId}</div>
-            </div>
-            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-              <div class="remote-status-badge" id="rm-conn-status">Menghubungkan...</div>
-              <div id="rm-sync-indicator" style="font-size:0.72rem; color:#34d399; font-weight:700; opacity:0; transition:opacity 0.25s;">✓ Tersinkron ke TV</div>
-            </div>
+            <div><div style="font-size:0.72rem;color:#94a3b8;">REMOTE REALTIME</div><div style="font-weight:800;">${targetTvId}</div></div>
+            <div class="remote-status-badge" id="rm-conn-status">Menghubungkan...</div>
           </div>
-
-          <div class="rm-tabs">
-            <button class="rm-tab active" data-tab="tab-mode">Mode & Akses</button>
-            <button class="rm-tab" data-tab="tab-masjid">Info Masjid</button>
-            <button class="rm-tab" data-tab="tab-jadwal">Jadwal & Tarhim</button>
-            <button class="rm-tab" data-tab="tab-media">Media & Upload</button>
-            <button class="rm-tab" data-tab="tab-tampilan">Tampilan & Font</button>
-          </div>
-
-          <!-- TAB 1: MODE & AKSES -->
-          <div class="rm-tab-pane" id="tab-mode">
-            <div class="remote-card">
-              <h4>Pilih Mode Layar TV (Realtime)</h4>
-              <div class="mode-grid">
-                <button class="rm-btn" data-mode="0">1. Banner Utama</button>
-                <button class="rm-btn" data-mode="1">2. Video YouTube</button>
-                <button class="rm-btn" data-mode="2">3. Fullscreen Slide</button>
-                <button class="rm-btn" data-mode="3">4. Sidebar Kiri</button>
-                <button class="rm-btn" data-mode="4" style="grid-column: span 2;">5. Corner Widget</button>
-              </div>
-              <div class="mode-grid" style="margin-top:4px;">
-                <button class="rm-btn" id="rm-btn-fs" style="background:#334155;">⛶ Fullscreen TV</button>
-                <button class="rm-btn" id="rm-btn-menu" style="background:#334155;">⚙ Menu TV</button>
-              </div>
-              <button class="rm-btn" id="rm-btn-test-tarhim" style="background:#0f766e; border-color:#14b8a6; margin-top:4px;">
-                🔊 Test / Stop Audio Tarhim di TV
-              </button>
+          <div class="remote-card">
+            <h4>Mode Layar TV</h4>
+            <div class="mode-grid">
+              <button class="rm-btn" data-mode="0">1. Banner Utama</button>
+              <button class="rm-btn" data-mode="1">2. Video YouTube</button>
+              <button class="rm-btn" data-mode="2">3. Fullscreen Slide</button>
+              <button class="rm-btn" data-mode="3">4. Sidebar Kiri</button>
+              <button class="rm-btn" data-mode="4">5. Corner Widget</button>
+              <button class="rm-btn" data-mode="5">6. Overlay Gradasi</button>
             </div>
-          </div>
-
-          <!-- TAB 2: INFORMASI MASJID -->
-          <div class="rm-tab-pane" id="tab-masjid" style="display:none;">
-            <div class="remote-card">
-              <h4>Informasi Masjid (Otomatis Update di TV)</h4>
-              <div class="rm-field">
-                <label>Nama Masjid</label>
-                <input type="text" id="rm-masjid" placeholder="Nama Masjid">
-              </div>
-              <div class="rm-field">
-                <label>Alamat Masjid</label>
-                <textarea id="rm-alamat" rows="2" placeholder="Alamat lengkap"></textarea>
-              </div>
-              <div class="rm-field">
-                <label>Running Text (Teks Berjalan)</label>
-                <textarea id="rm-running" rows="3" placeholder="Pesan informasi jamaah"></textarea>
-              </div>
+            <div class="rm-field">
+              <label>Warna Overlay Mode Baru</label>
+              <select id="rm-azan-overlay-color">
+                <option value="emerald">Emerald (Default)</option>
+                <option value="amber">Amber Gold</option>
+                <option value="ocean">Ocean Blue</option>
+                <option value="crimson">Crimson Red</option>
+                <option value="purple">Royal Purple</option>
+                <option value="slate">Slate Dark</option>
+              </select>
             </div>
-          </div>
-
-          <!-- TAB 3: LOKASI, JADWAL & SHALAWAT TARHIM -->
-          <div class="rm-tab-pane" id="tab-jadwal" style="display:none;">
-            <div class="remote-card">
-              <h4>Lokasi Kota & Iqomah</h4>
-              <div class="rm-field">
-                <label>Cari Lokasi Kota / Kab (KEMENAG)</label>
-                <input type="text" id="rm-search-kota" placeholder="Ketik nama kota..." autocomplete="off">
-                <input type="hidden" id="rm-kota-id">
-                <div class="rm-city-list" id="rm-city-list"></div>
-              </div>
-              <div class="rm-field">
-                <label>Durasi Jeda Iqomah (Menit)</label>
-                <input type="number" id="rm-iqomah" min="1" max="30" value="10">
-              </div>
-            </div>
-
-            <div class="remote-card" style="margin-top:12px;">
-              <h4>Audio Shalawat Tarhim (1x Penuh Hingga Azan)</h4>
-              <div class="rm-field">
-                <label>Status Tarhim Otomatis</label>
-                <select id="rm-tarhim-enabled">
-                  <option value="true">Aktif (Diputar 1x Penuh & Selesai Tepat Saat Azan)</option>
-                  <option value="false">Non-Aktif</option>
-                </select>
-              </div>
-              <div class="rm-field">
-                <label>Nyalakan Tarhim Sebelum Azan:</label>
-                <div class="tarhim-prayer-checks">
-                  <label class="tarhim-chk-label"><input type="checkbox" id="rm-chk-subuh" checked> Subuh</label>
-                  <label class="tarhim-chk-label"><input type="checkbox" id="rm-chk-dzuhur" checked> Dzuhur</label>
-                  <label class="tarhim-chk-label"><input type="checkbox" id="rm-chk-ashar" checked> Ashar</label>
-                  <label class="tarhim-chk-label"><input type="checkbox" id="rm-chk-maghrib" checked> Maghrib</label>
-                  <label class="tarhim-chk-label"><input type="checkbox" id="rm-chk-isya" checked> Isya'</label>
-                </div>
-              </div>
-              <div class="rm-field">
-                <label>URL Audio MP3 Tarhim</label>
-                <input type="text" id="rm-tarhim-url" placeholder="https://.../tarhim.mp3">
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 4: MEDIA, UPLOAD GAMBAR & BANNER -->
-          <div class="rm-tab-pane" id="tab-media" style="display:none;">
-            <div class="remote-card">
-              <h4>Upload Gambar dari HP ke Penyimpanan TV</h4>
-              <div class="rm-upload-box">
-                <div style="font-size:0.84rem; color:#cbd5e1;">Pilih foto/poster dari galeri HP untuk disimpan permanen di memori TV:</div>
-                <input type="file" id="rm-file-upload" accept="image/*" style="display:none;">
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-                  <button type="button" class="rm-btn" id="rm-btn-upload-banner" style="background:#f59e0b; color:#000; font-weight:800;">
-                    📤 Upload Jadi Banner Utama
-                  </button>
-                  <button type="button" class="rm-btn" id="rm-btn-upload-slide" style="background:#0284c7; color:#fff; font-weight:800;">
-                    📤 Upload ke Slideshow
-                  </button>
-                </div>
-                <div id="rm-upload-status" style="font-size:0.78rem; color:#94a3b8;"></div>
-              </div>
-
-              <div class="rm-field" style="margin-top:4px;">
-                <label>Gambar Tersimpan di Memori TV:</label>
-                <div class="rm-gallery-list" id="rm-tv-gallery">
-                  <div style="font-size:0.8rem; color:#64748b;">Belum ada gambar yang diupload ke TV.</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="remote-card" style="margin-top:12px;">
-              <h4>URL Media Banner & Slideshow</h4>
-              <div class="rm-field">
-                <label>URL Media Utama / Gambar</label>
-                <input type="text" id="rm-banner" placeholder="Kosongkan untuk default">
-              </div>
-              <div class="rm-field">
-                <label>Link Slideshow Sidebar/FS (Pisahkan dengan Enter)</label>
-                <textarea id="rm-slides" rows="3" placeholder="URL Gambar / local://... / Google Drive / YouTube"></textarea>
-              </div>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                <div class="rm-field">
-                  <label>Durasi Slide Banner (Detik)</label>
-                  <input type="number" id="rm-slide-timer" min="1" max="300" value="5">
-                </div>
-                <div class="rm-field">
-                  <label>Durasi Slide Fullscreen (Detik)</label>
-                  <input type="number" id="rm-slide-timer-fs" min="1" max="300" value="5">
-                </div>
-              </div>
-              <div class="rm-field">
-                <label>URL YouTube Mode Video</label>
-                <input type="text" id="rm-youtube" placeholder="https://www.youtube.com/watch?v=...">
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 5: TAMPILAN & UKURAN FONT -->
-          <div class="rm-tab-pane" id="tab-tampilan" style="display:none;">
-            <div class="remote-card">
-              <h4>Tema & Visibilitas</h4>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                <div class="rm-field">
-                  <label>Tema Warna</label>
-                  <select id="rm-theme">
-                    <option value="amber">Amber Gold</option>
-                    <option value="emerald">Emerald Green</option>
-                    <option value="ocean">Ocean Blue</option>
-                    <option value="crimson">Crimson Red</option>
-                    <option value="purple">Royal Purple</option>
-                  </select>
-                </div>
-                <div class="rm-field">
-                  <label>Transisi Slide</label>
-                  <select id="rm-slide-transition">
-                    <option value="fade">Fade In/Out</option>
-                    <option value="zoom">Zooming</option>
-                    <option value="slide">Sliding</option>
-                  </select>
-                </div>
-              </div>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                <div class="rm-field">
-                  <label>Running Text</label>
-                  <select id="rm-hide-running">
-                    <option value="false">Tampilkan</option>
-                    <option value="true">Sembunyikan</option>
-                  </select>
-                </div>
-                <div class="rm-field">
-                  <label>Popup Fullscreen</label>
-                  <select id="rm-hide-fspopup">
-                    <option value="false">Tampilkan</option>
-                    <option value="true">Sembunyikan</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div class="remote-card" style="margin-top:12px;">
-              <h4>Ukuran Font Tampilan (rem)</h4>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                <div class="rm-field">
-                  <label>Jam Digital</label>
-                  <input type="number" id="rm-font-clock" step="0.1" min="1" max="10" value="3.2">
-                </div>
-                <div class="rm-field">
-                  <label>Nama Masjid</label>
-                  <input type="number" id="rm-font-masjid" step="0.1" min="0.8" max="5" value="1.5">
-                </div>
-                <div class="rm-field">
-                  <label>Alamat Masjid</label>
-                  <input type="number" id="rm-font-alamat" step="0.1" min="0.5" max="3" value="0.95">
-                </div>
-                <div class="rm-field">
-                  <label>Tanggal</label>
-                  <input type="number" id="rm-font-date" step="0.1" min="0.5" max="3" value="1.35">
-                </div>
-                <div class="rm-field">
-                  <label>Jadwal Shalat</label>
-                  <input type="number" id="rm-font-prayer" step="0.1" min="0.8" max="4" value="1.7">
-                </div>
-                <div class="rm-field">
-                  <label>Running Text</label>
-                  <input type="number" id="rm-font-running" step="0.1" min="0.5" max="3" value="1.15">
-                </div>
-              </div>
+            <div class="mode-grid">
+              <button class="rm-btn" id="rm-btn-fs">⛶ Fullscreen TV</button>
+              <button class="rm-btn" id="rm-btn-menu">⚙ Menu TV</button>
             </div>
           </div>
         </div>
       `;
-
-      // Navigasi Tab Remote HP
-      document.querySelectorAll('.rm-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-          document.querySelectorAll('.rm-tab').forEach(t => t.classList.remove('active'));
-          document.querySelectorAll('.rm-tab-pane').forEach(p => p.style.display = 'none');
-          tab.classList.add('active');
-          document.getElementById(tab.dataset.tab).style.display = 'block';
-        });
-      });
-
-      const statusBadge = document.getElementById('rm-conn-status');
-      const syncIndicator = document.getElementById('rm-sync-indicator');
       const peer = new Peer();
       let conn = null;
-      let isSyncingFromTv = false;
-      let realtimeDebounce = null;
-      let pendingUploadTarget = 'banner';
-
-      function flashSyncIndicator() {
-        syncIndicator.style.opacity = '1';
-        clearTimeout(syncIndicator._hideTimer);
-        syncIndicator._hideTimer = setTimeout(() => {
-          syncIndicator.style.opacity = '0';
-        }, 1600);
-      }
-
-      function sendRealtimeSettingsToTv() {
-        if (isSyncingFromTv || !conn || !conn.open) return;
-        const updatedSettings = {
-          masjid: document.getElementById('rm-masjid').value,
-          alamat: document.getElementById('rm-alamat').value,
-          runningText: document.getElementById('rm-running').value,
-          cityName: document.getElementById('rm-search-kota').value,
-          cityId: document.getElementById('rm-kota-id').value,
-          iqomahTimer: document.getElementById('rm-iqomah').value,
-          tarhimEnabled: document.getElementById('rm-tarhim-enabled').value,
-          tarhimUrl: document.getElementById('rm-tarhim-url').value,
-          tarhimPrayers: {
-            subuh: document.getElementById('rm-chk-subuh').checked,
-            dzuhur: document.getElementById('rm-chk-dzuhur').checked,
-            ashar: document.getElementById('rm-chk-ashar').checked,
-            maghrib: document.getElementById('rm-chk-maghrib').checked,
-            isya: document.getElementById('rm-chk-isya').checked
-          },
-          mainBanner: document.getElementById('rm-banner').value,
-          slidesText: document.getElementById('rm-slides').value,
-          slideTimer: document.getElementById('rm-slide-timer').value,
-          slideTimerFs: document.getElementById('rm-slide-timer-fs').value,
-          youtubeUrl: document.getElementById('rm-youtube').value,
-          theme: document.getElementById('rm-theme').value,
-          slideTransition: document.getElementById('rm-slide-transition').value,
-          hideRunningText: document.getElementById('rm-hide-running').value,
-          hideFsPopup: document.getElementById('rm-hide-fspopup').value,
-          fontSizeClock: document.getElementById('rm-font-clock').value,
-          fontSizeMasjid: document.getElementById('rm-font-masjid').value,
-          fontSizeAlamat: document.getElementById('rm-font-alamat').value,
-          fontSizeDate: document.getElementById('rm-font-date').value,
-          fontSizePrayer: document.getElementById('rm-font-prayer').value,
-          fontSizeRunning: document.getElementById('rm-font-running').value
-        };
-        conn.send({ type: 'UPDATE_SETTINGS', settings: updatedSettings });
-        flashSyncIndicator();
-      }
-
-      function scheduleRealtimePush() {
-        clearTimeout(realtimeDebounce);
-        realtimeDebounce = setTimeout(sendRealtimeSettingsToTv, 250);
-      }
-
-      // Auto-sync setiap input/select/checkbox di Remote HP
-      document.querySelectorAll('.remote-app input:not([type="file"]):not(#rm-search-kota), .remote-app select, .remote-app textarea').forEach(el => {
-        el.addEventListener('input', scheduleRealtimePush);
-        el.addEventListener('change', sendRealtimeSettingsToTv);
-      });
-
-      // Render Daftar Gambar Tersimpan di Memori TV
-      function renderTvGallery(imagesList) {
-        const container = document.getElementById('rm-tv-gallery');
-        if (!imagesList || imagesList.length === 0) {
-          container.innerHTML = '<div style="font-size:0.8rem; color:#64748b;">Belum ada gambar yang diupload ke TV.</div>';
-          return;
-        }
-        container.innerHTML = '';
-        imagesList.forEach(img => {
-          const row = document.createElement('div');
-          row.className = 'rm-gallery-item';
-          row.innerHTML = `
-            <div class="rm-gallery-info">
-              <img src="${img.thumb}" class="rm-gallery-thumb" alt="thumb">
-              <div style="font-size:0.8rem; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${img.name}</div>
-            </div>
-            <div class="rm-gallery-actions">
-              <button type="button" class="rm-mini-btn" style="background:#f59e0b; color:#000;" data-act="banner">Banner</button>
-              <button type="button" class="rm-mini-btn" style="background:#0284c7; color:#fff;" data-act="slide">+Slide</button>
-              <button type="button" class="rm-mini-btn" style="background:#ef4444; color:#fff;" data-act="del">Hapus</button>
-            </div>
-          `;
-          row.querySelector('[data-act="banner"]').addEventListener('click', () => {
-            document.getElementById('rm-banner').value = `local://${img.id}`;
-            sendRealtimeSettingsToTv();
-          });
-          row.querySelector('[data-act="slide"]').addEventListener('click', () => {
-            const ta = document.getElementById('rm-slides');
-            const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
-            if (!lines.includes(`local://${img.id}`)) {
-              lines.push(`local://${img.id}`);
-              ta.value = lines.join('\n');
-              sendRealtimeSettingsToTv();
-            }
-          });
-          row.querySelector('[data-act="del"]').addEventListener('click', () => {
-            if (conn && conn.open) {
-              conn.send({ type: 'DELETE_TV_IMAGE', id: img.id });
-            }
-          });
-          container.appendChild(row);
-        });
-      }
-
-      // Upload Gambar dari HP ke Penyimpanan TV
-      const fileInput = document.getElementById('rm-file-upload');
-      const uploadStatus = document.getElementById('rm-upload-status');
-
-      document.getElementById('rm-btn-upload-banner').addEventListener('click', () => {
-        pendingUploadTarget = 'banner';
-        fileInput.click();
-      });
-
-      document.getElementById('rm-btn-upload-slide').addEventListener('click', () => {
-        pendingUploadTarget = 'slideshow';
-        fileInput.click();
-      });
-
-      fileInput.addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        if (!conn || !conn.open) {
-          uploadStatus.textContent = '⚠ Belum terhubung ke TV.';
-          return;
-        }
-        try {
-          uploadStatus.textContent = '⏳ Mengompresi & mengirim gambar ke TV...';
-          const compressedDataUrl = await compressImageFile(file, 1600, 0.82);
-          const imgId = `img_${Date.now()}`;
-          conn.send({
-            type: 'UPLOAD_IMAGE_TO_TV',
-            id: imgId,
-            name: file.name,
-            target: pendingUploadTarget,
-            dataUrl: compressedDataUrl
-          });
-          uploadStatus.textContent = `✓ Berhasil dikirim ke TV (${file.name})`;
-          setTimeout(() => { uploadStatus.textContent = ''; }, 3000);
-        } catch (err) {
-          uploadStatus.textContent = '⚠ Gagal memproses gambar.';
-        } finally {
-          fileInput.value = '';
-        }
-      });
-
-      // Muat Daftar Kota KEMENAG di HP untuk pencarian kota langsung dari Remote
-      let remoteCities = [];
-      fetch('https://api.myquran.com/v2/sholat/kota/semua')
-        .then(r => r.json())
-        .then(d => { if (d.status) remoteCities = d.data; })
-        .catch(() => {});
-
-      const rmKotaInput = document.getElementById('rm-search-kota');
-      const rmKotaId = document.getElementById('rm-kota-id');
-      const rmCityList = document.getElementById('rm-city-list');
-
-      rmKotaInput.addEventListener('input', (e) => {
-        const q = e.target.value.toLowerCase().trim();
-        rmCityList.innerHTML = '';
-        if (!q || remoteCities.length === 0) {
-          rmCityList.style.display = 'none';
-          return;
-        }
-        const matched = remoteCities.filter(c => c.lokasi.toLowerCase().includes(q)).slice(0, 10);
-        if (matched.length > 0) {
-          matched.forEach(c => {
-            const div = document.createElement('div');
-            div.className = 'rm-city-item';
-            div.textContent = c.lokasi;
-            div.addEventListener('click', () => {
-              rmKotaInput.value = c.lokasi;
-              rmKotaId.value = c.id;
-              rmCityList.style.display = 'none';
-              sendRealtimeSettingsToTv();
-            });
-            rmCityList.appendChild(div);
-          });
-          rmCityList.style.display = 'block';
-        } else {
-          rmCityList.style.display = 'none';
-        }
-      });
-
       peer.on('open', () => {
         conn = peer.connect(targetTvId, { reliable: true });
-
         conn.on('open', () => {
-          statusBadge.textContent = '● Terhubung Realtime';
-          statusBadge.classList.add('connected');
+          const b = document.getElementById('rm-conn-status');
+          b.textContent = '● Terhubung'; b.classList.add('connected');
         });
-
         conn.on('data', (data) => {
-          if (data.type === 'SYNC_STATE' && data.settings) {
-            isSyncingFromTv = true;
-            const s = data.settings;
-            const activeEl = document.activeElement;
-
-            if (activeEl?.id !== 'rm-masjid') document.getElementById('rm-masjid').value = s.masjid || '';
-            if (activeEl?.id !== 'rm-alamat') document.getElementById('rm-alamat').value = s.alamat || '';
-            if (activeEl?.id !== 'rm-running') document.getElementById('rm-running').value = s.runningText || '';
-
-            if (activeEl?.id !== 'rm-search-kota') document.getElementById('rm-search-kota').value = s.cityName || 'KOTA JAMBI';
-            document.getElementById('rm-kota-id').value = s.cityId || '1609';
-            if (activeEl?.id !== 'rm-iqomah') document.getElementById('rm-iqomah').value = s.iqomahTimer || 10;
-
-            document.getElementById('rm-tarhim-enabled').value = s.tarhimEnabled || 'true';
-            if (activeEl?.id !== 'rm-tarhim-url') document.getElementById('rm-tarhim-url').value = s.tarhimUrl || DEFAULT_TARHIM_URL;
-            const tp = s.tarhimPrayers || DEFAULT_SETTINGS.tarhimPrayers;
-            document.getElementById('rm-chk-subuh').checked = !!tp.subuh;
-            document.getElementById('rm-chk-dzuhur').checked = !!tp.dzuhur;
-            document.getElementById('rm-chk-ashar').checked = !!tp.ashar;
-            document.getElementById('rm-chk-maghrib').checked = !!tp.maghrib;
-            document.getElementById('rm-chk-isya').checked = !!tp.isya;
-
-            if (activeEl?.id !== 'rm-banner') document.getElementById('rm-banner').value = s.mainBanner || '';
-            if (activeEl?.id !== 'rm-slides') document.getElementById('rm-slides').value = s.slidesText || '';
-            if (activeEl?.id !== 'rm-slide-timer') document.getElementById('rm-slide-timer').value = s.slideTimer || 5;
-            if (activeEl?.id !== 'rm-slide-timer-fs') document.getElementById('rm-slide-timer-fs').value = s.slideTimerFs || 5;
-            if (activeEl?.id !== 'rm-youtube') document.getElementById('rm-youtube').value = s.youtubeUrl || '';
-
-            document.getElementById('rm-theme').value = s.theme || 'amber';
-            document.getElementById('rm-slide-transition').value = s.slideTransition || 'fade';
-            document.getElementById('rm-hide-running').value = s.hideRunningText || 'false';
-            document.getElementById('rm-hide-fspopup').value = s.hideFsPopup || 'false';
-
-            if (activeEl?.id !== 'rm-font-clock') document.getElementById('rm-font-clock').value = s.fontSizeClock || '3.2';
-            if (activeEl?.id !== 'rm-font-masjid') document.getElementById('rm-font-masjid').value = s.fontSizeMasjid || '1.5';
-            if (activeEl?.id !== 'rm-font-alamat') document.getElementById('rm-font-alamat').value = s.fontSizeAlamat || '0.95';
-            if (activeEl?.id !== 'rm-font-date') document.getElementById('rm-font-date').value = s.fontSizeDate || '1.35';
-            if (activeEl?.id !== 'rm-font-prayer') document.getElementById('rm-font-prayer').value = s.fontSizePrayer || '1.7';
-            if (activeEl?.id !== 'rm-font-running') document.getElementById('rm-font-running').value = s.fontSizeRunning || '1.15';
-
+          if (data.type === 'SYNC_STATE') {
             document.querySelectorAll('.rm-btn[data-mode]').forEach(btn => {
               btn.classList.toggle('active-mode', parseInt(btn.dataset.mode) === data.activeModeIdx);
             });
-
-            if (data.storedImages) {
-              renderTvGallery(data.storedImages);
+            if (data.settings?.azanOverlayColor && document.activeElement?.id !== 'rm-azan-overlay-color') {
+              document.getElementById('rm-azan-overlay-color').value = data.settings.azanOverlayColor;
             }
-
-            isSyncingFromTv = false;
           }
         });
-
-        conn.on('close', () => {
-          statusBadge.textContent = 'Terputus';
-          statusBadge.classList.remove('connected');
-        });
       });
-
+      document.getElementById('rm-azan-overlay-color').addEventListener('change', (e) => {
+        if (conn?.open) conn.send({ type: 'UPDATE_SETTINGS', settings: { azanOverlayColor: e.target.value } });
+      });
       document.querySelectorAll('.rm-btn[data-mode]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (conn && conn.open) {
-            conn.send({ type: 'SET_MODE', modeIdx: parseInt(btn.dataset.mode) });
-            flashSyncIndicator();
-          }
-        });
+        btn.addEventListener('click', () => { if (conn?.open) conn.send({ type: 'SET_MODE', modeIdx: parseInt(btn.dataset.mode) }); });
       });
-
-      document.getElementById('rm-btn-fs').addEventListener('click', () => {
-        if (conn && conn.open) conn.send({ type: 'TOGGLE_FULLSCREEN' });
-      });
-
-      document.getElementById('rm-btn-menu').addEventListener('click', () => {
-        if (conn && conn.open) conn.send({ type: 'TOGGLE_SETTINGS_MODAL' });
-      });
-
-      document.getElementById('rm-btn-test-tarhim').addEventListener('click', () => {
-        if (conn && conn.open) conn.send({ type: 'TEST_TARHIM' });
-      });
+      document.getElementById('rm-btn-fs').addEventListener('click', () => { if (conn?.open) conn.send({ type: 'TOGGLE_FULLSCREEN' }); });
+      document.getElementById('rm-btn-menu').addEventListener('click', () => { if (conn?.open) conn.send({ type: 'TOGGLE_SETTINGS_MODAL' }); });
     }
 
     if (!window.location.hash.startsWith('#remote=')) {
